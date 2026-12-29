@@ -14,7 +14,8 @@ import { createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS } f
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { readKeptMedia } from '../../library/resolveLibraryImageAsset.js';
 import { textAppearance, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
-import { isProfilePage, profilePageTextInk, withTextInk } from '../composition/profilePage.js';
+import { isProfilePage, pageTextInk, withTextInk } from '../composition/profilePage.js';
+import { canvasColor } from '../composition/scapeColors.js';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { saveTextModuleResult, prepareTextResize, duplicateTextModule } from './textSession.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
@@ -224,9 +225,10 @@ function TextInstances({ records, presentations, store, profileAddress, register
   const tools = useSharedTextTools();
   const [active, setActive] = useState(null);
   const draft = store?.getSnapshot(), { mode } = useInterfaceTheme();
-  const profilePage = isProfilePage(store?.getCompositionId?.());
+  const followsTheme = Array.isArray(draft?.cells)
+    && (isProfilePage(store.getCompositionId?.()) || !canvasColor(draft));
   const activeId = tools ? tools.activeModuleId : active;
-  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} ink={profilePage ? profilePageTextInk(draft, record, mode) : undefined} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended }}
+  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} ink={followsTheme ? pageTextInk(draft, record, mode) : undefined} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended }}
     canDuplicate={records.length < MAX_TEXT_MODULES} savedLayout={draft?.canvas} activateModule={tools ? tools.activate : setActive} toolsOpen={tools?.open} setToolsOpen={tools?.setOpen}
     initiallyOpenId={initiallyOpenId} onViewChange={onViewChange} initialPresentation={presentations?.find(p => p.id === record.id)} active={activeId === record.id} />);
 }

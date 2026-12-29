@@ -25,7 +25,12 @@
   --studio-ink: var(--tactile-ink); --studio-muted: var(--tactile-muted);
   --studio-line: var(--tactile-divider); --studio-well: var(--tactile-hover);
 }
-.page-owner { display: grid; gap: 16px; }
+.page-owner-linked { padding-top: 12px; border-top: 1px solid var(--tactile-edge); }
+.page-owner-linked > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; }
+.page-owner-linked > summary::-webkit-details-marker { display: none; }
+.page-owner-linked > summary > svg { width: 14px; height: 14px; color: var(--tactile-muted); }
+.page-owner-linked[open] > summary { margin-bottom: 8px; }
+.page-owner-linked[open] > summary > svg { transform: rotate(90deg); }
 .page-owner .studio-brand { gap: 10px; }
 .page-owner .studio-brand h3, .page-owner .studio-linked > p:first-of-type { display: none; }
 .page-owner :is(.studio-brand-note, .studio-brand-error, .studio-brand-field, .studio-brand input) { font: inherit; line-height: 1.5; }

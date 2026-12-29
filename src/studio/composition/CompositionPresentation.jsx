@@ -1,6 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
 
 const Presentation = createContext(null);
+// A work opened over a page stands on black, whatever the theme.
+export const DarkSurroundings = createContext(false);
 export const useCompositionPresentation = () => useContext(Presentation);
 
 // Receives already-authorized immutable snapshots. It has no storage, editor,

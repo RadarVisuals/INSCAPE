@@ -35,6 +35,16 @@ export function FrameSurface({ label, style, value, pan, zoom, onChange, onFinis
     onDoubleClick={event => event.stopPropagation()} />;
 }
 
+// Show all of it or cover the whole frame, always side by side.
+export function FitButtons({ label, fitted, filled, onFit, onFill, disabled }) {
+  return <>
+    <button className="editor-object-toolbar-button" type="button" aria-pressed={fitted} disabled={disabled}
+      title={`Show the whole ${label}.`} onClick={onFit}><Shrink aria-hidden="true" />Fit</button>
+    <button className="editor-object-toolbar-button" type="button" aria-pressed={filled} disabled={disabled}
+      title={`Fill the frame with the ${label}, centred. Edges may be cropped.`} onClick={onFill}><Expand aria-hidden="true" />Fill</button>
+  </>;
+}
+
 export function FrameControls({ label, value, zoom, fitted, filled, onFit, onFill, onChange, onFinish, children }) {
   const zoomButton = (name, Icon, factor) => <button className="editor-object-toolbar-button" type="button" data-icon-only="true"
     aria-label={name} title={name} onClick={() => onChange(zoom(value, factor))}><Icon aria-hidden="true" /></button>;
@@ -42,10 +52,7 @@ export function FrameControls({ label, value, zoom, fitted, filled, onFit, onFil
     <span className="editor-object-toolbar-label">Frame</span>
     {zoomButton('Zoom out', Minus, 1 / FRAME_ZOOM_STEP)}
     {zoomButton('Zoom in', Plus, FRAME_ZOOM_STEP)}
-    <button className="editor-object-toolbar-button" type="button" aria-pressed={fitted}
-      title={`Show the whole ${label}.`} onClick={onFit}><Shrink aria-hidden="true" />Fit</button>
-    <button className="editor-object-toolbar-button" type="button" aria-pressed={filled}
-      title={`Fill the frame with the ${label}, centred. Edges may be cropped.`} onClick={onFill}><Expand aria-hidden="true" />Fill</button>
+    <FitButtons {...{ label, fitted, filled, onFit, onFill }} />
     {children}
     <button className="editor-object-toolbar-button" type="button" onClick={onFinish}><Check aria-hidden="true" />Done</button>
   </>;

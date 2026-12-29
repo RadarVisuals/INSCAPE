@@ -60,6 +60,17 @@ test('a failed refresh retains indexed fields and explicit retry recovers within
   queue.cancel();
 });
 
+test('a failed refresh of works that already show a picture says nothing', async () => {
+  const errors = [];
+  const queue = createLibraryMetadataDemand({ onError: error => errors.push(error), onBatch: () => {},
+    async *refresh(assets) { yield { assets: [], failures: assets.length }; } });
+  queue.set([{ ...token('shown'), imageUrl: 'https://art.test/1.webp' }]); await turn();
+  assert.deepEqual(errors, []);
+  queue.set([token('bare')]); await turn();
+  assert.equal(errors.length, 1);
+  queue.cancel();
+});
+
 test('a stalled metadata provider times out without blocking a newly visible token', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const updates = [], errors = [];

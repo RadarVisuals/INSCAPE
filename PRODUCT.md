@@ -123,7 +123,8 @@ own works. Pointing at a card makes it rise and shows what you do there. The Stu
 Start, and above every room stands the way back to it: "Studio / Library". A new scape opens at once on an empty
 canvas, without choosing a name or layout first. Templates are in the panel on the right.
 The Profile page has no room of its own on a computer: its tile on Start opens the editor. With nothing selected,
-the panel there holds what belongs to the whole page: colours, linked profiles, font and templates. With the card
+the panel there holds what belongs to the whole page: colours, font, the space between the cells, their radius, templates
+(first while the page has no works, last after that) and, closed, the linked profiles. It has no margin or outlines. With the card
 selected, it holds what the card shows, its look and its back.
 Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:

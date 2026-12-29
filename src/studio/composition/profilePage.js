@@ -4,7 +4,7 @@ import { artworkLayers, layerIds } from '../saving/domain/artworkLayers.js';
 import { slideOf } from './cellSlides.js';
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { cellGround } from './profileTileInk.js';
-import { themeCanvasColor } from './scapeColors.js';
+import { canvasColor, themeCanvasColor } from './scapeColors.js';
 
 // The Profile page has no colour of its own: Inscape's background lies between
 // and behind its tiles, light for one visitor and dark for the next.
@@ -31,7 +31,7 @@ function overPicture(page, text, frame) {
 
 // New text is plain black or white, whichever reads best when it is made. Where
 // the theme decides what lies under it, it takes the one that reads best now.
-export function profilePageTextInk(page, text, mode) {
+export function pageTextInk(page, text, mode) {
   const { color, background } = text.article.appearance || {};
   const frame = plain(color) && background === null && compositionModuleWindow(page, text.id);
   if (!frame || overPicture(page, text, frame)) return color;
@@ -57,8 +57,11 @@ export const withTextInk = (article, ink) => !ink || ink === article.appearance?
 // The Profile page as it is painted, without a grain of its own: the background
 // has Inscape's. Only for showing, never saved.
 export const profilePageView = (page, mode) => ({ ...page, backgroundColor: null, bentoColor: null, texture: null,
-  innerLines: profilePageLines(page.innerLines, mode),
+  innerLines: profilePageLines(page.innerLines, mode) });
+
+// Any page without a colour of its own, with its plain text readable in this theme.
+export const readablePage = (page, mode) => canvasColor(page) ? page : { ...page,
   texts: page.texts.map(text => {
-    const article = withTextInk(text.article, profilePageTextInk(page, text, mode));
+    const article = withTextInk(text.article, pageTextInk(page, text, mode));
     return article === text.article ? text : { ...text, article };
-  }) });
+  }) };

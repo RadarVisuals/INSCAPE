@@ -165,6 +165,7 @@ export interface ArtworkMenuGroup extends ArtworkMenuEntry {
 export type ArtworkMenuAction = ArtworkMenuCommand | ArtworkMenuGroup;
 export interface ToolSource {
   cellFill?: ReactNode;
+  fit?: ReactNode;
   color?: ReactNode;
   shape?: (tools: {
     section: (name: string, children: ReactNode, title?: string, open?: boolean) => ReactNode;

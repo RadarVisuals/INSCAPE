@@ -79,31 +79,58 @@ export function progressiveCompositionFrames(value, cells, scale, gap, heightFor
   return result;
 }
 
+// What a cell shows on each of its pages, in the order a swipe shows them. An
+// image alone on its page keeps its own fill or fit when the cell changes
+// shape. Layers that share a page form one visual group.
+export function responsiveCellPages(value, cell) {
+  if (cell.content || cell.mobile.placements?.length) return [];
+  const pages = [];
+  for (const id of cell.members) {
+    (pages[slideOf(cell, id)] ||= []).push(id);
+  }
+  return pages.map(members => {
+    if (members.length > 1) return responsivePageArtwork(value, cell, members);
+    return responsiveImageIn(value, cell, members[0]);
+  }).filter(Boolean);
+}
+
 // Transparent layers form one visual group. Empty canvas to their right is
 // not part of the artwork's intrinsic size when a row becomes a phone card.
-export function responsiveCellArtwork(value, cell) {
-  if (cell.content || cell.mobile.placements?.length) return null;
-  if (!cell.members.some(id => value.imageModules.some(item => item.id === id))) return null;
-  // Images alone on their pages are laid out one by one instead.
-  if (responsiveCellImages(value, cell).length) return null;
-  const ids = cell.members.filter(id => !id.startsWith('text:')
+function responsivePageArtwork(value, cell, members) {
+  const images = members.map(id => responsiveImageIn(value, cell, id)).filter(Boolean);
+  if (!images.length) return null;
+  const ids = members.filter(id => !id.startsWith('text:')
     && [...value.canvas.imageModules, ...value.canvas.shapes].some(item => item.id === id && item.open));
-  if (!ids.length || cell.members.length === 1) return null;
+  if (!ids.length) return null;
+  const room = frame(value, cell.id);
+  // Images that together cover the page make it a picture from edge to edge.
+  const fillsCell = cell.clipContent !== false && ids.length === members.length
+    && coverTogether(room, images.map(image => image.shown));
+  if (fillsCell) return { ids, members, fillsCell, ratio: room.width / room.height };
   const frames = ids.map(id => frame(value, id));
   const left = Math.min(...frames.map(r => r.left)), top = Math.min(...frames.map(r => r.top));
   const width = Math.max(...frames.map(r => r.left + r.width)) - left;
   const height = Math.max(...frames.map(r => r.top + r.height)) - top;
-  return { ids, left, top, width, height };
+  return { ids, members, left, top, width, height };
 }
 
-export function responsiveArtworkHeight(group, width) {
+// The height of a stacked cell follows the first page that holds a work.
+export function responsivePageHeight(page, width) {
+  if (page.ids && !page.fillsCell) return responsiveArtworkHeight(page, width);
+  return responsiveImageHeight(page, width);
+}
+
+function responsiveArtworkHeight(group, width) {
   return Math.max(80, Math.min(1200, group.height + 32, (Math.max(1, width - 32)) * group.height / group.width + 32));
 }
 
 export function responsiveArtworkFrames(group, frames, before, after) {
+  if (group.fillsCell) {
+    return Object.fromEntries(group.ids.map(id => [id, coveringFrame(frames[id], before, after)]));
+  }
   // Retain the visual/text division in mixed cells; fit a visual-only group
   // to the full card. Preserve relative positions, proportions and layering.
-  const text = Object.entries(frames).filter(([id]) => id.startsWith('text:')).map(([, r]) => r);
+  const text = group.members.filter(id => id.startsWith('text:') && frames[id]).map(id => frames[id]);
   const right = text.length ? Math.min(...text.map(r => r.left)) : before.left + before.width;
   const fraction = text.length ? Math.max(.25, Math.min(1, (right - before.left) / before.width)) : 1;
   const padding = Math.min(16, after.width / 8);
@@ -121,21 +148,25 @@ export function compositionReadingOrder(value, cells) {
   });
 }
 
-// The images of a cell whose every page holds one layer at most: a plain
-// image cell, or a cell that swipes from one image to the next. Each such
-// image keeps its own fill or fit when the cell changes shape.
-export function responsiveCellImages(value, cell) {
-  if (cell.content || cell.mobile.placements?.length) return [];
-  const pages = cell.members.map(id => slideOf(cell, id));
-  if (new Set(pages).size !== pages.length) return [];
-  const byPage = cell.members.map((id, index) => ({ id, page: pages[index] }))
-    .sort((a, b) => a.page - b.page);
-  return byPage.map(({ id }) => responsiveImageIn(value, cell, id)).filter(Boolean);
+// The part of a picture that shows: what is painted, inside its own frame.
+function overlap(a, b) {
+  const left = Math.max(a.left, b.left), top = Math.max(a.top, b.top);
+  return { left, top, width: Math.min(a.left + a.width, b.left + b.width) - left,
+    height: Math.min(a.top + a.height, b.top + b.height) - top };
 }
 
-// The image on the cell's first page that holds one; it sets the cell's height.
-export function responsiveCellImage(value, cell) {
-  return responsiveCellImages(value, cell)[0] || null;
+// Whether these frames leave no part of the room open. Every edge cuts the room
+// into pieces; a piece of at most a pixel is only a rounded edge.
+function coverTogether(room, frames) {
+  const pieces = (start, size) => {
+    const edges = frames.flatMap(item => [item[start], item[start] + item[size]]);
+    const inside = edges.filter(edge => edge > room[start] && edge < room[start] + room[size]);
+    const cuts = [room[start], ...inside, room[start] + room[size]].sort((a, b) => a - b);
+    return cuts.slice(1).map((cut, index) => [cuts[index], cut]).filter(([from, to]) => to - from > 1)
+      .map(([from, to]) => (from + to) / 2);
+  };
+  const lies = (item, x, y) => x > item.left && x < item.left + item.width && y > item.top && y < item.top + item.height;
+  return pieces('left', 'width').every(x => pieces('top', 'height').every(y => frames.some(item => lies(item, x, y))));
 }
 
 function responsiveImageIn(value, cell, id) {
@@ -149,22 +180,28 @@ function responsiveImageIn(value, cell, id) {
   const painted = crop ? alignContainedMediaRectangle(source,
     projectCroppedMediaRectangle(source, projection.dimensions, projection.crop), alignment)
     : fitNativeMediaRectangle(source, projection.dimensions, alignment);
-  const covers = r => r.left <= cellFrame.left + 1 && r.top <= cellFrame.top + 1
-    && r.left + r.width >= cellFrame.left + cellFrame.width - 1
-    && r.top + r.height >= cellFrame.top + cellFrame.height - 1;
+  const shown = overlap(source, painted);
   // A cell can crop an oversized, freely placed Image even when its own mode
   // is Fit. Test the painted media as well as its frame, so intentional margins
   // (including zoom below Fill) are not mistaken for an edge-to-edge crop.
-  const fillsCell = cell.clipContent !== false && covers(source) && covers(painted);
+  const fillsCell = cell.clipContent !== false && coverTogether(cellFrame, [shown]);
   const ratio = fillsCell ? cellFrame.width / cellFrame.height : crop ? source.width / source.height
     : projection.dimensions.width / projection.dimensions.height;
-  return { id: image.id, source, ratio, fillsCell };
-
+  return { id: image.id, source, shown, ratio, fillsCell };
 }
 
-export function responsiveImageHeight(image, width) {
+function responsiveImageHeight(image, width) {
   if (image.fillsCell) return Math.max(80, Math.min(1200, width / image.ratio));
   return Math.max(80, Math.min(1200, image.source.height + 32, (Math.max(1, width - 32)) / image.ratio + 32));
+}
+
+// Preserve the desktop crop made by the cell over a larger image frame.
+// Cover the new cell uniformly rather than revealing the complete source.
+function coveringFrame(source, before, after) {
+  const scale = Math.max(after.width / before.width, after.height / before.height);
+  return { left: after.left + after.width / 2 + (source.left - before.left - before.width / 2) * scale,
+    top: after.top + after.height / 2 + (source.top - before.top - before.height / 2) * scale,
+    width: source.width * scale, height: source.height * scale };
 }
 
 export function responsiveImageFrame(image, before, after) {
@@ -172,12 +209,7 @@ export function responsiveImageFrame(image, before, after) {
     const source = image.source;
     const oversized = source.width > before.width + 1 || source.height > before.height + 1;
     if (!oversized) return { ...after };
-    // Preserve the desktop crop made by the cell over a larger image frame.
-    // Cover the new cell uniformly rather than revealing the complete source.
-    const scale = Math.max(after.width / before.width, after.height / before.height);
-    return { left: after.left + after.width / 2 + (source.left - before.left - before.width / 2) * scale,
-      top: after.top + after.height / 2 + (source.top - before.top - before.height / 2) * scale,
-      width: source.width * scale, height: source.height * scale };
+    return coveringFrame(source, before, after);
   }
   // Stacked cells are at least 80 px tall; only tiny widths constrain padding.
   const padding = Math.min(16, after.width / 4);

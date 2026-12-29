@@ -6,7 +6,7 @@ import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
 import Welcome from '../signIn/Welcome.jsx';
 import { isNewcomer, rememberSignIn } from '../signIn/newcomer.js';
 import { Startveil } from '../signIn/index.js';
-import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
+import { OptionalBoundary, StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
 import { PageTransition } from './navigation/pageTransition.js';
 import { publicSection } from './navigation/applicationNavigation.js';
@@ -250,17 +250,17 @@ function App() {
             onOpenOverview={() => navigation.openOverview(viewedProfileAddress)} /></Suspense>}
       </StartupDestinationBoundary>
       </StartupDestinationContext.Provider>
-      {ownViewedProfile && !opening && <Suspense fallback={null}>
+      {ownViewedProfile && !opening && <OptionalBoundary><Suspense fallback={null}>
         <FirstStepsGuide destination={destination} section={section} navigation={navigation}
           unpublished={publishedResolution?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE}
           ownerDestinations={ownerDestinations} onPublish={reviewPublication} />
-      </Suspense>}
-      {publicationConfirmation && publicationConfirmation.profileAddress === publicationAddress && <Suspense fallback={null}>
+      </Suspense></OptionalBoundary>}
+      {publicationConfirmation && publicationConfirmation.profileAddress === publicationAddress && <OptionalBoundary><Suspense fallback={null}>
         <PublicationConfirmation confirmation={publicationConfirmation} onClose={() => {
           setPublicationConfirmation(null);
           (interfaceRef.current?.querySelector('button[aria-label="Publish"], .visitor-tabs [aria-current="page"]') || interfaceRef.current)?.focus({ preventScroll: true });
         }} />
-      </Suspense>}
+      </Suspense></OptionalBoundary>}
       </div>
       {revealStage !== 'complete' && <Startveil
         ready={entryDestinationReady}
