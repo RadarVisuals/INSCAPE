@@ -3,6 +3,7 @@ import { PROFILE_DETAILS } from '../domain/onlineBasis.js';
 import { compositionSaveError } from '../../studio/editor/compositionActions.js';
 import { takePublishedScapes } from '../../studio/saving/domain/takePublishedScapes.js';
 import { reconcileCompositionCells } from '../../studio/composition/compositionEditorDocument.js';
+import { cellScape } from '../domain/compositionLinks.js';
 import { reconcileRemovedSpaceMembers } from '../../studio/saving/domain/canvasGroups.js';
 import { missingScapes, publicationOf } from './ownerDraftReconciliation.js';
 import { compareScapes, onlineDraft, onlineProfileDetails, rememberTaken, scapesHere } from './scapesOnline.js';
@@ -37,13 +38,17 @@ const PLACED = ['texts', 'imageModules', 'shapes'];
 
 // Reading the online version keeps everything it does not hold as private work.
 // What was public here belonged to the version that goes, so it goes first: a
-// cell that shows a folder online cannot also hold the work that was in it here.
+// cell that shows a folder online cannot also hold the work that was in it here,
+// not even private work. That stays in the copy.
 function withoutLeftovers(own, online) {
   const placed = PLACED.flatMap(key => own[key] || []);
   const hiddenCells = new Set(placed.filter(item => item.visibility === 'PRIVATE').map(item => item.id));
   const hiddenWork = new Set((own.cells || []).filter(cell => hiddenCells.has(cell.id)).flatMap(cell => cell.members));
   const stays = new Set(PLACED.flatMap(key => online[key] || []).map(item => item.id));
-  const gone = new Set(placed.filter(item => item.visibility === 'PUBLIC' && !hiddenWork.has(item.id) && !stays.has(item.id)).map(item => item.id));
+  const filled = new Set((online.cells || []).filter(cell => cellScape(online, cell)).map(cell => cell.id));
+  const noRoom = new Set((own.cells || []).filter(cell => filled.has(cell.id)).flatMap(cell => cell.members));
+  const gone = new Set(placed.filter(item => !stays.has(item.id)
+    && (noRoom.has(item.id) || item.visibility === 'PUBLIC' && !hiddenWork.has(item.id))).map(item => item.id));
   const next = { ...own, ...withoutOldNotes(own, online), canvas: { ...own.canvas } };
   if (!gone.size) return next;
   for (const key of PLACED) {
