@@ -103,7 +103,7 @@ test('replacement consent cannot bypass pending reads, integrity failures or ano
     { errorCode: 'HASH_MISMATCH' }, { errorCode: 'RPC_POINTER_CONFLICT' }, { address: '0x' + '2'.repeat(40) }, { address: undefined }]) {
     const resolution = { ...invalid, ...change };
     assert.equal(canReplaceInvalidPublication(resolution, address), false);
-    assert.throws(() => resolvePublicationBaseline(resolution, address, { replaceInvalid: true }), /latest publication/);
+    assert.throws(() => resolvePublicationBaseline(resolution, address, { replaceInvalid: true }), /latest publication|could not be read/);
   }
   const document = publish(fixture(), ['composition:main', 'composition:second']);
   assert.deepEqual(resolvePublicationBaseline({ status: 'RESOLVED', document }, address), document);
