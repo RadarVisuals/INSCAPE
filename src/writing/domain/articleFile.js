@@ -6,7 +6,7 @@ import { blockCid } from '../../publication/domain/blockCid.js';
 import { isValidCid } from '../../publication/domain/cidValidation.js';
 import { canonicalize } from '../../publication/domain/canonicalize.js';
 import { keptMedia } from '../../publication/domain/livePicture.js';
-import { publishedMediaUrl, publishedRichText } from '../../publication/domain/publishedMedia.js';
+import { publishedMediaUrl, publishedRichText, readableRichText } from '../../publication/domain/publishedMedia.js';
 import { isValidPublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { ARTICLE_ID, firstArtwork, INTRODUCTION_MAX_LENGTH, isDate, MAX_ARTICLES, validArticleEntries } from './writingCollection.js';
 
@@ -96,7 +96,7 @@ export const readableListings = items => items.filter((item, index) => validList
 export function entryFromFile(file, { createdAt, updatedAt }) {
   if (!hasExactKeys(file, FILE_KEYS) || file.type !== ARTICLE_FILE_TYPE || file.version !== ARTICLE_FILE_VERSION) throw new Error('This is not an Inscape article.');
   const entry = { id: file.id, createdAt, updatedAt, introduction: file.introduction,
-    article: { documentType: ARTICLE_TYPE, version: 1, title: file.title, font: file.font, content: file.body } };
+    article: { documentType: ARTICLE_TYPE, version: 1, title: file.title, font: file.font, content: readableRichText(file.body) } };
   if (!validArticleEntries([entry])) throw new Error('This is not an Inscape article.');
   return entry;
 }
