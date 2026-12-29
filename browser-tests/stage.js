@@ -59,7 +59,8 @@ export async function openStage() {
 async function openPage(context, { world, origin, wallet, report }) {
   await connectWorld(context, { world, origin, report });
   if (wallet) {
-    await context.exposeFunction('askTestWallet', request => world.wallet.request(request));
+    const extension = world.newWallet();
+    await context.exposeFunction('askTestWallet', request => extension.request(request));
     await context.addInitScript(announceExtension);
   }
   const page = await context.newPage();
