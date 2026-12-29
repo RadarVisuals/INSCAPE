@@ -8,6 +8,7 @@ import { excludeUnsupportedWalletConnectorsPlugin } from './scripts/unsupportedW
 import { narrowLuksoWalletImportsPlugin } from './scripts/luksoWalletImports.js';
 import { providerArtworkCompressionPlugin } from './scripts/providerArtworkCompression.js';
 import { artworkDocumentHostPlugin } from './scripts/artworkDocumentHost.js';
+import { localFeedbackPlugin } from './scripts/localFeedback.js';
 import { keeperChatgptPlugin } from './scripts/keeperChatgpt/service.js';
 
 export function resolveReleaseCommit(environment = process.env) {
@@ -42,7 +43,7 @@ export default defineConfig(({ mode }) => {
   return {
     define: { __INSCAPE_RELEASE_COMMIT__: JSON.stringify(resolveReleaseCommit({ ...process.env, ...productionEnvironment })),
       __INSCAPE_VERSION__: JSON.stringify(resolveVersionLabel({ ...process.env, ...productionEnvironment })) },
-    plugins: [keeperChatgptPlugin(), artworkDocumentHostPlugin(), diagnosticsEnvironmentPlugin(),
+    plugins: [keeperChatgptPlugin(), artworkDocumentHostPlugin(), localFeedbackPlugin(), diagnosticsEnvironmentPlugin(),
       react(),
       narrowLuksoWalletImportsPlugin(), providerArtworkCompressionPlugin(), excludeUnsupportedWalletConnectorsPlugin(),
       ownerRuntimeIsolationPlugin(), productionBuildHygienePlugin()],

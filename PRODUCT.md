@@ -167,7 +167,7 @@ profile, places it: in the middle, and the next ones beside it.
 walks along from the Profile into the Studio and shows the one thing to do
 next: fill your tiles, see it as a visitor, publish. In the editor it is one
 line in the header, so it never covers the page. Help has short answers
-to search and can point at the button it is about. Publish shows the address
+to search and can point at the button it is about. It also takes feedback: a message goes straight to the owner's inbox, with details the sender sees and may leave out. Publish shows the address
 of the page, to send to someone.
 
 **Keeper** — a living creature from the artist's work that lives in the
