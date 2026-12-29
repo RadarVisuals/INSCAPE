@@ -211,6 +211,8 @@
   min-height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar)); padding: 52px 24px 80px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
 }
 .visitor-profile-card > .visitor-profile-stage { width: clamp(840px, 70vw, 1120px); max-width: 100%; min-width: 0; container-type: inline-size; }
+.visitor-profile-card > .visitor-notice { align-self: end; margin: 0 0 24px; }
+.visitor-profile-card:has(> .visitor-notice) { grid-template-rows: 1fr auto 1fr; }
 /* Keep the shadow's corners and grain at native scale as the card changes size.
    Each slice contains the 12px corner and a 32px outward falloff. */
 .visitor-profile-card > .visitor-profile-stage::before {

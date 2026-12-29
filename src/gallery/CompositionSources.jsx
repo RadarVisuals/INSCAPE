@@ -36,9 +36,9 @@ export default function CompositionSources({ snapshot, artist, children }) {
   }, []);
   // `place` measures the work in its cell: see CompositionImage. `grain` is what
   // its maker laid over it there, and stays over it here.
-  const openArtwork = useCallback(({ artwork, media, live, node, place, grain }) => {
+  const openArtwork = useCallback(({ artwork, caption, media, live, node, place, grain }) => {
     trigger.current = document.activeElement;
-    setOpened({ entry: artworkEntry(artwork, media, live), grain,
+    setOpened({ entry: artworkEntry(artwork, media, live, caption), grain,
       origin: () => onScreen(node) && { node, capture: (model, area) => artworkPlace(place(), model, '', area) } });
   }, []);
   const result = opened?.link && resolvePresentationDestination(snapshot, opened.link);

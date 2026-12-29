@@ -21,11 +21,15 @@ const emptySnapshot = { entries: emptyEntries };
 
 const STATUS_COPY = Object.freeze({
   CONTEXT_REQUIRED: ['Which profile?', 'Open Inscape from a Universal Profile, or add a profile address to the link while developing.'],
+  NOT_A_PROFILE: ['No profile at this address', 'This address is not a Universal Profile. Check the link, or ask the artist for theirs.'],
   LOADING: ['Opening profile…', 'Reading and checking the published profile.'],
   UNAVAILABLE: ['Nothing published yet', 'This Universal Profile has not published anything on Inscape.'],
   INVALID: ['This publication can’t be read', 'The published profile could not be verified. It may come from an older version of Inscape. Publishing again from Studio replaces it.'],
   ERROR: ['Profile temporarily unavailable', 'The LUKSO network or the IPFS gateway could not be reached. Try again in a moment.']
 });
+
+// Trying again would give the same answer.
+const NOTHING_TO_RETRY = ['CONTEXT_REQUIRED', 'NOT_A_PROFILE'];
 
 function RetryButton({ state, onRetry }) {
   return <button type="button" className="published-profile-retry" onClick={onRetry} disabled={state?.busy}
@@ -46,7 +50,7 @@ function PublishedStatusSurface({ state, own, onRetry, onReviewReplacement }) {
         <p>{message}</p><code>{state?.address}</code>
         <div className="published-profile-actions">
           {onReviewReplacement && <button type="button" onClick={onReviewReplacement}>Publish again from Studio</button>}
-          {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && state?.status !== 'CONTEXT_REQUIRED' && <RetryButton state={state} onRetry={onRetry} />}
+          {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && !NOTHING_TO_RETRY.includes(state?.status) && <RetryButton state={state} onRetry={onRetry} />}
         </div>
         {supportRequired && <AlphaSupportPanel
           code={state.status === PUBLISHED_PROFILE_STATUS.INVALID
@@ -64,15 +68,15 @@ const ownerScapes = ownerDestinations => overviewRoomOpeners(ownerDestinations?.
 
 // Before anything is published, the owner gets the first steps (FirstStepsGuide);
 // visitors see that nothing is here yet.
-function UnpublishedProfileNotice({ own, ownerDestinations }) {
+function unpublishedNotice(own, ownerDestinations) {
   if (own && ownerDestinations?.Studio) return null;
-  return <p className="visitor-notice">
-    {own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.'}
-  </p>;
+  return own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.';
 }
 
-function UnpublishedProfilePage({ address, account, state, entry, onRetry, onReviewReplacement, ...header }) {
+function UnpublishedProfilePage({ address, account, state: resolution, entry, onRetry, onReviewReplacement, ...header }) {
   const identity = useProfileIdentity(address);
+  // An address without a profile fails to load like a network that is down.
+  const state = identity?.errorCode === 'NOT_UNIVERSAL_PROFILE' ? { status: 'NOT_A_PROFILE', address } : resolution;
   const own = address && account?.address?.toLowerCase() === address.toLowerCase();
   const name = identity?.name || (own && account.name);
   const avatarUrl = identity?.avatarUrl || (own && account.avatarUrl) || null;
@@ -90,10 +94,8 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
       emptyTabs={['Gallery', 'Writing']} {...header} />
     {unpublished ? <Suspense fallback={<p role="status">Opening {current}.</p>}>
       {current !== 'Profile' && <StartupDestinationReady />}
-      {current === 'Profile' && <>
-        <VisitorProfile model={model} identity={identity} />
-        <UnpublishedProfileNotice own={own} ownerDestinations={header.ownerDestinations} />
-      </>}
+      {current === 'Profile' && <VisitorProfile model={model} identity={identity}
+        notice={unpublishedNotice(own, header.ownerDestinations)} />}
       {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot}
         onCreate={own ? ownerScapes(header.ownerDestinations) : undefined} />}
       {current === 'Writing' && <PublishedWriting

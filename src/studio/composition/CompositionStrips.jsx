@@ -4,6 +4,7 @@ import { Info, X } from 'lucide-react';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { libraryPreviewUrl } from '../../library/data/libraryImagePreview.js';
+import { workName } from '../../library/workName.js';
 import './compositionStrips.css';
 
 // The light copy a strip paints: a sized preview from the image service, or
@@ -75,7 +76,7 @@ export default function CompositionStrips({ works, width, height, picked = null,
     style={{ '--strip-open-width': `${Math.max(1, openWidth)}px` }}
     onPointerLeave={() => point(null)}>
     {works.map(item => {
-      const asset = item.artwork.asset, name = asset.name || item.name || 'Artwork';
+      const asset = item.artwork.asset, name = workName(asset);
       const pick = () => { setInfo(null); onPick(item.id); };
       return <div key={item.id} className="composition-strip" data-work={item.id} data-open={open === item.id || undefined}
         data-picked={picked === item.id || undefined} style={{ flexGrow: open === item.id ? grow : 1 }}

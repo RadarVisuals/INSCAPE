@@ -3,6 +3,8 @@ import { cellScape } from '../../publication/domain/compositionLinks.js';
 // Slide 1 contains all members without an explicit assignment.
 export const slideOf = (cell, id) => (cell.slides || []).findIndex(slide => slide.includes(id)) + 1;
 export const slideCount = cell => 1 + (cell.slides?.length || 0);
+// Whether a swipe shows a visitor something else: slides can also be empty.
+export const slidesHoldWork = cell => Boolean(cell.slides?.some(slide => slide.length));
 export const slideKey = cell => cell.swipeLink || cell.id;
 export const slideIndex = (cell, positions) => Math.min(positions[slideKey(cell)] || 0, slideCount(cell) - 1);
 // Whether a work in this cell is on screen: on the slide showing now, and not
@@ -106,6 +108,12 @@ export function setCellCaption(value, id, index, text) {
   if (line.length > 80) throw Error('Keep a caption to 80 characters.');
   const captions = Array.from({ length: Math.max(index + 1, cell.captions?.length || 0) }, (_, i) => i === index ? line : cell.captions?.[i] || '');
   return { ...value, cells: value.cells.map(item => item === cell ? withCaptions(cell, captions) : item) };
+}
+// The caption that names this one work: a caption under several works names none.
+export function workCaption(cell, id) {
+  const page = slideOf(cell, id);
+  const together = cell.members.filter(member => member.startsWith('image:') && slideOf(cell, member) === page);
+  return !cell.strips && together.length === 1 && cell.captions?.[page] || '';
 }
 export function pruneSwipeLinks(cells) {
   return cells.map(cell => {

@@ -3,6 +3,7 @@ import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { luksoEnvioAttributeRepository } from '../../library/data/luksoEnvioAttributeRepository.js';
 import { workStats, workTraits } from './nftDetails.js';
 import { assetPictureUrl, useLivePicture } from '../../artwork/livePictures.js';
+import { workName } from '../../library/workName.js';
 import './nftDetailsCard.css';
 
 // The parts a details cell can show. All of them for now; each part stands
@@ -11,8 +12,8 @@ export const DETAILS_PARTS = ['heading', 'stats', 'description', 'traits'];
 
 function Heading({ asset }) {
   return <header className="nft-details-heading">
-    {asset.collectionName && asset.collectionName !== asset.name && <p className="nft-details-collection">{asset.collectionName}</p>}
-    <h2>{asset.name || 'Untitled'}</h2>
+    {asset.collectionName && asset.collectionName !== workName(asset) && <p className="nft-details-collection">{asset.collectionName}</p>}
+    <h2>{workName(asset)}</h2>
   </header>;
 }
 
