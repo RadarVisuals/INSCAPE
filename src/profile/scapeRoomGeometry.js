@@ -5,7 +5,9 @@ import { ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
 // pages stack instead and the visitor scrolls.
 export const PAGED_MIN_SCALE = 0.65;
 // Room left and right of the page for the ladder, and a little above and below.
-const SIDE = 112, END = 16;
+const SIDE = 64, END = 16;
+// With less wall beside the page than this, the ladder's rungs are short.
+const LONG_RUNGS = 112;
 
 const shrink = (rect, factor) => ({
   left: rect.left + rect.width * (1 - factor) / 2, top: rect.top + rect.height * (1 - factor) / 2,
@@ -19,7 +21,14 @@ export function roomLayout({ width, height }) {
   const scale = Math.min(1, (width - 2 * SIDE) / PAGE_SIZE.width, (height - 2 * END) / PAGE_SIZE.height);
   const page = { width: PAGE_SIZE.width * scale, height: PAGE_SIZE.height * scale };
   page.left = (width - page.width) / 2; page.top = (height - page.height) / 2;
-  return { scale, paged: scale >= PAGED_MIN_SCALE, page, back: shrink(page, ROOM_DEPTH), frame: { left: 0, top: 0, width, height } };
+  return {
+    scale,
+    paged: scale >= PAGED_MIN_SCALE,
+    page,
+    back: shrink(page, ROOM_DEPTH),
+    frame: { left: 0, top: 0, width, height },
+    shortRungs: page.left < LONG_RUNGS,
+  };
 }
 
 // The four walls between the room's opening and its back wall, each with the

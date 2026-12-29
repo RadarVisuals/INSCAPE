@@ -21,6 +21,13 @@ const MORPH_SECONDS = 0.8, REDUCED_SECONDS = 0.25;
 // One wheel or trackpad gesture turns one page.
 const WHEEL_LOCK = 700, WHEEL_GESTURE_GAP = 160;
 const SWIPE_DISTANCE = 48;
+// The first-visit hint: when it comes, how long it stays, and where a visit
+// remembers that it was there.
+const HINT_DELAY = 1500, HINT_STAY = 6000, HINT_SEEN = 'inscape.room.hint';
+// How long the ladder names a chapter the visitor walks into.
+const CHAPTER_NAMED = 2000;
+// The line at the foot of the page fades in and out.
+const FOOT_SECONDS = 0.6;
 
 // Fields, cells with their own slides (for keys and swipes; the wheel still
 // turns the page over them) and dialogs over the room keep their keys and
@@ -37,16 +44,57 @@ const SHEET = {
   exit: ({ seconds }) => ({ opacity: 0, transition: { duration: seconds, ease: 'linear' } }),
 };
 
+const hintSeen = () => {
+  try { return sessionStorage.getItem(HINT_SEEN) === '1'; } catch { return false; }
+};
+const rememberHint = () => {
+  try { sessionStorage.setItem(HINT_SEEN, '1'); } catch { /* Shown again next time. */ }
+};
+const hintWords = () => globalThis.matchMedia?.('(pointer: coarse)').matches
+  ? 'Swipe to walk through'
+  : 'Scroll or use → to walk through';
+
+// For a first-time visitor on the first page: how to walk on. It comes after
+// a moment and goes with the first step or after a few seconds, for the
+// whole visit.
+function useWalkHint(walkable, index) {
+  const [hint, setHint] = useState(() => hintSeen() ? 'seen' : 'waiting');
+  useEffect(() => {
+    if (!walkable || hint === 'seen') return undefined;
+    const end = () => { rememberHint(); setHint('seen'); };
+    if (index > 0) { end(); return undefined; }
+    const wait = hint === 'waiting'
+      ? setTimeout(() => setHint('shown'), HINT_DELAY)
+      : setTimeout(end, HINT_STAY);
+    return () => clearTimeout(wait);
+  }, [walkable, index, hint]);
+  return walkable && index === 0 && hint === 'shown';
+}
+
+// True for a moment after the visitor walks into another chapter.
+function useChapterNamed(chapter) {
+  const [settled, setSettled] = useState(chapter);
+  useEffect(() => {
+    if (settled === chapter) return undefined;
+    const wait = setTimeout(() => setSettled(chapter), CHAPTER_NAMED);
+    return () => clearTimeout(wait);
+  }, [settled, chapter]);
+  return settled !== chapter;
+}
+
 // One rung per page of the house, a little apart where a chapter starts; the
-// current one is long and lit, its neighbours a little.
-function Ladder({ pages, chapters, index, onPick, style }) {
+// current one is long and lit, its neighbours a little. Its label shows on
+// hover, and for a moment when the visitor walks into another chapter.
+function Ladder({ pages, chapters, index, short, onPick, style }) {
+  const named = useChapterNamed(chapterOfPage(chapters, index));
   if (pages.length < 2) return null;
-  return <nav className="scape-room-ladder" aria-label="Pages" style={style}>
+  return <nav className="scape-room-ladder" aria-label="Pages" data-short={short || undefined} style={style}>
     {pages.map((page, n) => {
       const number = chapterOfPage(chapters, n), chapter = chapters[number], offset = n - chapter.start;
       const label = `${chapterTitle(chapter, number)} · ${page.name || `Page ${offset + 1}`}`;
       return <button key={page.id} type="button" aria-label={label} aria-current={n === index ? 'page' : undefined}
         data-chapter-start={n > 0 && offset === 0 || undefined}
+        data-named={n === index && named || undefined}
         data-distance={Math.min(2, Math.abs(n - index))} onClick={() => onPick({ to: n })}>
         <span className="scape-room-ladder-label" aria-hidden="true">{label}</span><span className="scape-room-rung" aria-hidden="true" />
       </button>;
@@ -186,6 +234,13 @@ export default function ScapeRoom({ composition, linked = false, arrive = 0 }) {
   useEffect(() => { if (linked) showChapterAddress(chapters, chapter); }, [linked, chapters, chapter]);
 
   const paged = Boolean(geometry?.paged) && pages.length > 0;
+  const hint = useWalkHint(paged && pages.length > 1 && !arrive, index);
+  // No dead end: the last page offers the way back to the first.
+  const last = pages.length > 1 && index === pages.length - 1;
+  const toStart = useCallback(() => {
+    roomNode.current?.focus({ preventScroll: true });
+    go({ to: 0 });
+  }, [go]);
   const walkedIn = useRef(false);
   useEffect(() => {
     if (!paged || walkedIn.current || !(arrive > 0 && arrive < pages.length)) return undefined;
@@ -374,6 +429,16 @@ export default function ScapeRoom({ composition, linked = false, arrive = 0 }) {
     </CompositionRoom.Provider>
   </div>;
   const sheet = { seconds: state.seconds };
+  // The line at the foot of the page: in the wall under it where that has
+  // room, else low over its edge.
+  const foot = paged && {
+    className: 'scape-room-foot',
+    style: { bottom: Math.max(8, geometry.page.top - 42) },
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+    transition: { duration: reduced ? REDUCED_SECONDS : FOOT_SECONDS },
+  };
   const walk = paged && <LazyMotion features={motionFeatures} strict>
     <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" data-overlay={overlay || undefined}
       aria-label={chapters.length > 1 ? `${chapterTitle(chapters[chapter], chapter)}, chapter ${chapter + 1} of ${chapters.length}` : `Scape of ${pages.length} pages`}
@@ -390,11 +455,15 @@ export default function ScapeRoom({ composition, linked = false, arrive = 0 }) {
         {/* A faint sheet of glass over the page. */}
         {options.glass && <div className="scape-room-glass" aria-hidden="true" style={{ borderRadius: (composition.frameRadius || 0) * geometry.scale }} />}
       </div>
-      <Ladder pages={pages} chapters={chapters} index={index} onPick={go}
+      <Ladder pages={pages} chapters={chapters} index={index} short={geometry.shortRungs} onPick={go}
         style={{ right: geometry.frame.width - geometry.page.left + 16, top: geometry.page.top + geometry.page.height / 2 }} />
       <ChapterControls chapters={chapters} indexOpen={overlay === 'index'}
         onOverview={() => setOverlay('overview')} onIndex={() => setOverlay(open => open === 'index' ? null : 'index')}
         style={{ left: geometry.page.left + geometry.page.width + 16, top: geometry.page.top + geometry.page.height / 2 }} />
+      <AnimatePresence>
+        {hint && <m.p key="hint" {...foot}>{hintWords()}</m.p>}
+        {last && <m.button key="start" type="button" {...foot} onClick={toStart}>Back to the start</m.button>}
+      </AnimatePresence>
       {overlay === 'index' && <ChapterIndex chapters={chapters} current={chapter} onChapter={toChapter} onClose={closeOverlay}
         style={{ right: geometry.frame.width - geometry.page.left - geometry.page.width - 8, top: geometry.page.top + geometry.page.height / 2 }} />}
       <AnimatePresence>{overlay === 'overview' && <ScapeRoomOverview key="overview" chapters={chapters} current={chapter}

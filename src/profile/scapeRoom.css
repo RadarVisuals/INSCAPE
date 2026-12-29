@@ -107,3 +107,20 @@
 /* Where the pages stack and scroll, a finger on a work at rest scrolls the
    page; two fingers explore it, and once it is moved, one finger does too. */
 .scape-room-stack .composition-explore:not([data-moved]) { touch-action: pan-y; }
+/* Where the wall beside the page is narrow, the ladder's rungs are short. */
+.scape-room-ladder[data-short] .scape-room-rung { width: 20px; }
+.scape-room-ladder[data-short] [data-distance='1'] .scape-room-rung { width: 28px; }
+.scape-room-ladder[data-short] [aria-current] .scape-room-rung { width: 40px; }
+/* Walking into another chapter, the ladder names it for a moment. */
+.scape-room-ladder [data-named] .scape-room-ladder-label { opacity: 1; }
+/* A quiet line at the foot of the page: how to walk on, and from the last
+   page the way back to the first. */
+.scape-room-foot {
+  position: absolute; z-index: 2; left: 0; right: 0; width: fit-content; margin: 0 auto;
+  padding: 7px 12px; border: 0; border-radius: 999px; background: rgba(2, 2, 3, .72); color: #b9bac2;
+  font: inherit; font-size: 12px; line-height: 1; letter-spacing: .02em; white-space: nowrap;
+}
+p.scape-room-foot { pointer-events: none; }
+button.scape-room-foot { cursor: pointer; }
+button.scape-room-foot:is(:hover, :focus-visible) { color: #ececef; }
+button.scape-room-foot:focus-visible { outline: 1px solid #ececef; outline-offset: 2px; }

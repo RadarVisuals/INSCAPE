@@ -13,6 +13,14 @@ test('a page fits the room centred and pages only where it is large enough to re
   assert.equal(roomLayout({ width: 1000, height: 640 }).paged, false);
 });
 
+test('a narrow wall beside the page still gives a room, with a shorter ladder', () => {
+  const narrow = roomLayout({ width: 1200, height: 720 });
+  assert.equal(narrow.paged, true);
+  assert.equal(narrow.page.left, 64);
+  assert.equal(narrow.shortRungs, true);
+  assert.equal(roomLayout({ width: 1920, height: 1000 }).shortRungs, false);
+});
+
 test('a large screen shows the page at the size it is made, with open space around it', () => {
   const { scale, page } = roomLayout({ width: 2560, height: 1340 });
   assert.equal(scale, 1);
