@@ -10,7 +10,8 @@ import { canonicalSerializeProfileDocument } from './profileDocumentSerializatio
 import { parseProfileDocumentJson } from './profileDocumentValidation.js';
 import { decodeProfileDocument, encodeProfileDocument } from './profileDocumentFormat.js';
 import { createWritingArticle } from '../../writing/domain/writingCollection.js';
-import { articleListing } from '../../writing/domain/articleFile.js';
+import { articleFile, articleListing, entryFromFile, listingOfFile } from '../../writing/domain/articleFile.js';
+import { livePictureUrl } from './livePicture.js';
 
 const profileAddress = '0x' + '1'.repeat(40);
 const CONTRACT = '0x' + '2'.repeat(40);
@@ -215,6 +216,35 @@ test('pictures are published by their ipfs:// address and load through the gatew
   assert.equal(file.identityPresentation.brand.elsewhere[0].url, 'https://shop.example', 'a link stays a link');
   assert.equal(file.profile.cachedIdentity.avatarUrl, `ipfs://${CID}`);
   assert.deepEqual(parseProfileDocumentJson(text), document);
+});
+
+test('a picture on the blockchain is published by its contract and token id, as LSP4 does', () => {
+  const contractAddress = '0x3983151e0442906000dab83c8b1cf3f2d2535f82', tokenId = '0x' + 'ab'.repeat(32);
+  const token = { address: contractAddress, tokenId }, size = { width: 768, height: 768, type: 'image' };
+  const burntPix = { ...asset(), stableAssetId: `42:${contractAddress}:${tokenId}`, contractAddress, tokenId, name: 'Burnt Pix',
+    media: { url: 'https://assets.example/old-copy.svg', ...size }, attributes: [{ key: 'Iterations', value: '5', type: null }] };
+  const work = { type: 'artwork', attrs: { asset: burntPix, alt: '', caption: '' } };
+  const entry = createWritingArticle('2026-12-03T19:20:00.000Z', 'article:burnt');
+  entry.article.content.content.push(work);
+  const document = { ...publication(), articles: [articleListing(entry)] };
+  const main = document.compositions.find(item => item.content?.imageModules?.length || item.imageModules?.length);
+  const { imageModules, texts } = main.content || main;
+  imageModules.forEach(image => { image.artwork.asset = burntPix; });
+  texts[0].article.content.content.push(work);
+
+  const file = encodeProfileDocument(document);
+  assert.deepEqual(file.compositions.flatMap(scape => scape.layers).find(layer => layer.id === imageModules[0].id).asset.media, { ...token, ...size });
+  assert.deepEqual(file.compositions.flatMap(scape => scape.layers).find(layer => layer.id === texts[0].id).body.content.at(-1).attrs.asset.media, { ...token, ...size });
+  assert.deepEqual(file.articles[0].cover, token);
+  assert.deepEqual(JSON.parse(articleFile(entry).text).body.content.at(-1).attrs.asset.media, { ...token, ...size });
+  assert.ok(!JSON.stringify(file).includes('web3:'));
+
+  const url = livePictureUrl({ contractAddress, tokenId });
+  const read = parseProfileDocumentJson(canonicalSerializeProfileDocument(decodeProfileDocument(file)));
+  assert.equal(read.articles[0].cover, url);
+  assert.deepEqual(encodeProfileDocument(read), file);
+  assert.equal(listingOfFile(articleFile(entry).text, read.articles), read.articles[0], 'the upload function takes the article');
+  assert.equal(entryFromFile(JSON.parse(articleFile(entry).text), entry).article.content.content.at(-1).attrs.asset.media.url, url);
 });
 
 test('a published file holds no leftovers from the editor or the indexer', () => {

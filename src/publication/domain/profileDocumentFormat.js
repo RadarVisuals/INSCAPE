@@ -1,6 +1,7 @@
 import { isRecord as record, hasExactKeys as exactKeys } from '../../app/recordValidation.js';
 import { canonicalize } from './canonicalize.js';
-import { loadableMedia, loadableMediaUrl, publishedAttributes, publishedMedia, publishedMediaUrl, publishedRichText } from './publishedMedia.js';
+import { loadableMedia, loadableMediaUrl, publishedAttributes, publishedListing, publishedMedia, publishedMediaUrl, publishedRichText,
+  readableListing, readableRichText } from './publishedMedia.js';
 import { readableListings } from '../../writing/domain/articleFile.js';
 import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
 import { isLivePictureUrl, keptMedia } from './livePicture.js';
@@ -54,9 +55,9 @@ function createAssetRegistry() {
       const known = byId.get(facts.id);
       if (!known) byId.set(facts.id, facts);
       else if (JSON.stringify(known) !== JSON.stringify(facts)) fail(`"${facts.name || 'A work'}" is described in two different ways in this scape.`);
-      const media = publishedMedia(clone(keptMedia(asset)));
+      const media = clone(keptMedia(asset));
       if (isLivePictureUrl(media?.url)) live.add(facts.id);
-      return { id: facts.id, media };
+      return { id: facts.id, media: publishedMedia(media) };
     },
     // The traits of a work that keeps changing are read with its picture. The
     // file leaves them out, so a refinement is not a change to publish.
@@ -203,7 +204,7 @@ function decodeLayer(layer, content, assets, cells, links) {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'title', 'font', 'body'])) fail(`Missing field in text ${id}.`);
     const appearance = layer.style && (({ framed, ...rest }) => ({ ...clone(rest), ...(has(layer.style, 'framed') && { frame: framed }) }))(object(layer.style, 'style'));
     content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font,
-      content: publishedRichText(clone(layer.body)), ...(appearance && { appearance }) } });
+      content: readableRichText(clone(layer.body)), ...(appearance && { appearance }) } });
     content.canvas.texts.push({ id, open, frame: frame(box) });
   } else if (type === 'image') {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'name', 'asset'])) fail(`Missing field in image ${id}.`);
@@ -284,7 +285,7 @@ export function encodeProfileDocument(document) {
     assets: assets.list(),
     ...(companions && { companions }),
     compositions,
-    ...(document.articles && { articles: clone(document.articles) }),
+    ...(document.articles && { articles: document.articles.map(publishedListing) }),
   };
 }
 
@@ -298,7 +299,7 @@ export function decodeProfileDocument(file) {
   const address = object(file.profile, 'profile').address;
   const assets = assetResolver(file.assets);
   const identity = object(file.identityPresentation, 'identityPresentation');
-  const articles = readableListings(list(file.articles ?? [], 'articles'));
+  const articles = readableListings(list(file.articles ?? [], 'articles').map(readableListing));
   const document = {
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE, version: INSCAPE_PROFILE_DOCUMENT_VERSION, documentId: `profile:${address}`,
     revision: file.revision, createdAt: file.createdAt, exportedAt: file.publishedAt, network: { ...PROFILE_DOCUMENT_NETWORK },
