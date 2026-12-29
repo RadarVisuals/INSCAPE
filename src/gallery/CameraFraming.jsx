@@ -34,7 +34,7 @@ export default function CameraFraming({ editor, points, zoom, phone, setPhone })
         <button type="button" aria-label="Move later" title="Move later" disabled={order === current.points.length - 1} onClick={() => move(1)}><ChevronRight size={14} /></button>
         <button type="button" aria-pressed={current.startId === chosen.id}
           onClick={() => save({ ...current, startId: current.startId === chosen.id ? null : chosen.id })}>Start here</button>
-      </> : !editor.openId && <span className="camera-framing-hint">Zoom in, then click the work to place a note.</span>}
+      </> : editor.ready && !editor.openId && <span className="camera-framing-hint">Zoom in, then click the work to place a note.</span>}
       {error && <span role="alert">{error}</span>}
     </div>
     <div className="work-controls-points">{points}</div>
