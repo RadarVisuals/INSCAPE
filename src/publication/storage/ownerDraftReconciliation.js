@@ -58,13 +58,6 @@ export function openStudioSpace(store, id, resolution) {
   return store.switchComposition(id, { recovered: missingScapes(store, id, resolution) });
 }
 
-// Whether there is a Profile page, on this device or published. Only to say so
-// on screen: it reads the publication without checking all of it.
-export const hasProfilePage = (store, resolution) => store.listCompositions().some(item => item.id === LANDING_ID)
-  || ['RESOLVED', 'STALE'].includes(resolution?.status)
-    && resolution.document?.profile.address === normalizeProfileAddress(store.getProfileAddress())
-    && resolution.document.compositions.some(item => item.id === LANDING_ID);
-
 // A new scape carries the maker's profile details, and Publish sends those along
 // when they differ. On a device without drafts they come from the publication,
 // or the first scape made there would replace them with empty ones.
@@ -80,13 +73,13 @@ export async function knownPublication(store, resolution, readAgain) {
   return status === 'ready' ? resolution : await readAgain?.() ?? resolution;
 }
 
-export function createScape(store, name, { start, resolution }) {
+export function createScape(store, name, { resolution }) {
   const profileAddress = store.getProfileAddress();
   const known = readPublishedScapes(resolution, profileAddress).status === 'ready'
     || canReplaceInvalidPublication(resolution, profileAddress);
   if (store.getRecordState().status === 'absent' && !known)
     throw new Error('Inscape could not check yet what you already published. Try again in a moment.');
-  const id = store.createComposition(name, { start, published: publishedProfile(resolution, profileAddress) });
+  const id = store.createComposition(name, { published: publishedProfile(resolution, profileAddress) });
   if (!id) throw compositionSaveError(store);
   return id;
 }

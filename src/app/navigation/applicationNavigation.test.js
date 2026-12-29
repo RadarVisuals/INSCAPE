@@ -123,9 +123,6 @@ test('Studio home, the manager and an editor keep their own return destinations'
   assert.equal(studioOrigin(studio, A, 'Profile'), 'Studio');
   assert.equal(studioOrigin(route('?view=' + A + '&editor=studio&work=composition:main'), A, 'Profile'), 'Profile');
   assert.equal(studioOrigin(profile, B), 'Gallery');
-  const create = route('?view=' + A + '&editor=studio&new=1');
-  assert.equal(resolveApplicationDestination(create, owner).newComposition, true);
-  assert.equal(resolveApplicationDestination(create, signedOut).newComposition, undefined);
 });
 
 test('profile visits retain the addressed artist across sign-in while home follows the connected account', () => {

@@ -8,7 +8,7 @@ export function publicSection(destination) {
 
 function profileIntent(value) {
   if (value?.editor === 'studio') {
-    if (!value.workId) return { editor: 'studio', ...(value.newComposition === true && { newComposition: true }) };
+    if (!value.workId) return { editor: 'studio' };
     return profileIntent({ editor: 'canvas', workId: value.workId });
   }
   if (value?.editor === 'canvas') {
@@ -34,7 +34,7 @@ export function readApplicationRoute(locationLike) {
   const address = normalizeProfileAddress(params.get('view'));
   const gallery = params.get('tab') === 'gallery';
   return address ? { kind: 'profile', address, ...profileIntent({ editor: params.get('editor'), workId: params.get('work'),
-    newComposition: params.get('new') === '1', curation: params.get('tab') === 'curation',
+    curation: params.get('tab') === 'curation',
     studioWriting: params.get('tab') === 'studio-writing', articleId: params.get('article'), writing: params.get('tab') === 'writing', gallery, canvas: params.get('canvas') === '1',
     scape: params.get('scape'), target: { moduleId: params.get('module') } }) }
     : { kind: 'home' };
@@ -42,7 +42,7 @@ export function readApplicationRoute(locationLike) {
 
 export function applicationRouteUrl(locationLike, route) {
   const url = new URL(locationLike.href);
-  for (const key of ['view', 'profile', 'canvas', 'module', 'grid', 'editor', 'work', 'tab', 'new', 'article', 'scape']) url.searchParams.delete(key);
+  for (const key of ['view', 'profile', 'canvas', 'module', 'grid', 'editor', 'work', 'tab', 'article', 'scape']) url.searchParams.delete(key);
   if (route.kind === 'profile') {
     url.searchParams.set('view', route.address);
     const intent = profileIntent(route);
@@ -52,7 +52,6 @@ export function applicationRouteUrl(locationLike, route) {
     if (intent.articleId) url.searchParams.set('article', intent.articleId);
     if (intent.writing) url.searchParams.set('tab', 'writing');
     if (intent.scape) url.searchParams.set('scape', intent.scape);
-    if (intent.newComposition) url.searchParams.set('new', '1');
     if (intent.workId) url.searchParams.set('work', intent.workId);
     if (intent.gallery) url.searchParams.set('tab', 'gallery');
     else if (intent.canvas) url.searchParams.set('canvas', '1');
@@ -91,7 +90,7 @@ export function resolveApplicationDestination(route, authority) {
     : { kind: 'public', address, writing: true };
   if (intent.editor === 'canvas') return owner ? { kind: 'studio', address, worksEditorId: intent.workId }
     : { kind: 'public', address, canvas: true };
-  if (intent.editor === 'studio') return owner ? { kind: 'studio', address, ...(intent.newComposition && { newComposition: true }) }
+  if (intent.editor === 'studio') return owner ? { kind: 'studio', address }
     : { kind: 'public', address };
   return { kind: owner ? 'studio' : 'public', address,
     ...(works ? { canvas: true } : intent) };
