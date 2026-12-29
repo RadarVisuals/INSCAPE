@@ -899,6 +899,35 @@ test('a tile link accepts https and mailto, and an empty link removes it', async
   assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
 });
 
+test('a tile leads to one place: a website link and what the tile opens replace each other', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { setCompositionCellHref, setCompositionCellOpens } = await import('./compositionBento.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid'), id = draft.cells[0].id;
+  const opened = setCompositionCellOpens(draft, id, 'work');
+  const linked = setCompositionCellHref(opened, id, 'shop.example');
+  assert.equal(linked.cells[0].href, 'https://shop.example');
+  assert.equal('opens' in linked.cells[0], false, 'the link replaces what the tile opened');
+  const reopened = setCompositionCellOpens(linked, id, { page: 'page:2' });
+  assert.deepEqual(reopened.cells[0].opens, { page: 'page:2' });
+  assert.equal('href' in reopened.cells[0], false, 'what the tile opens replaces the link');
+  // Taking one away leaves the other.
+  assert.equal(setCompositionCellHref(opened, id, '').cells[0].opens, 'work');
+  assert.equal(setCompositionCellOpens(linked, id, null).cells[0].href, 'https://shop.example');
+});
+
+test('a chapter tile linked to a website no longer opens its chapter on the landing', () => {
+  const { scope, edit } = fixture(4, 7);
+  scope.applyStarter('landing', scope.getGeneration());
+  const tile = scope.getCells()[2].id;
+  scope.editPages('chapter', [0, 'Works'], scope.getGeneration());
+  scope.showPage(0);
+  assert.ok(scope.getCells()[2].opens.page, 'the tile opens the new chapter');
+  edit('cellHref', tile, 'shop.example');
+  assert.equal(scope.getCells()[2].href, 'https://shop.example');
+  assert.equal('opens' in scope.getScape().pages[0].placements.find(item => item.cellId === tile), false);
+  scope.release();
+});
+
 test('each ready-made start builds a closed, publishable page with its own style, and one Undo returns', async () => {
   const { COMPOSITION_STARTERS } = await import('./compositionStarters.js');
   const { compositionBentoDividers } = await import('./compositionBento.js');

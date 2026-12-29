@@ -54,6 +54,15 @@ test('a new page brings one empty cell; deleting it removes only that cell', () 
   assert.throws(() => deleteCompositionPage(removed, 0), /at least one page/);
 });
 
+test('a new page\'s cell can be seen, also where the scape\'s first cell is the unpainted profile card', () => {
+  const house = createStudioComposition('musician');
+  assert.equal(house.shapes.find(shape => shape.id === house.cells[0].id).opacity, 0);
+  const value = addCompositionPage(house, 0, { pageId: ids.page(2), cellId: ids.cell(9) });
+  assert.ok(validCompositionArtwork(value));
+  const { color, opacity, grain } = value.shapes.find(shape => shape.id === ids.cell(9));
+  assert.deepEqual({ color, opacity, grain }, { color: '#808080', opacity: 0.25, grain: undefined });
+});
+
 test('removing a shared cell from one page keeps it on the other', () => {
   const value = duplicateCompositionPage(starter(), 0, ids.page(2));
   const target = value.cells[0];
@@ -152,7 +161,7 @@ test('pages read in chapters: a named page starts one, and each chapter holds at
   assert.equal(chapterOfPage(compositionChapters(value.pages), 1), 0);
   // A chapter after the first one starts after its last page.
   const third = addCompositionChapter(value, 0, '', { pageId: ids.page(4), cellId: ids.cell(7) });
-  assert.deepEqual(third.pages.map(page => page.chapter), [undefined, undefined, 'Chapter 3', 'Wolkenstad']);
+  assert.deepEqual(third.pages.map(page => page.chapter), [undefined, undefined, 'Chapter 2', 'Wolkenstad']);
   // Removing the page that starts a chapter keeps the chapter: the next page starts it.
   const longer = duplicateCompositionPage(value, 2, ids.page(5));
   assert.equal(deleteCompositionPage(longer, 2).pages[2].chapter, 'Wolkenstad');
@@ -164,6 +173,30 @@ test('pages read in chapters: a named page starts one, and each chapter holds at
   assert.throws(() => setCompositionPageSettings(full, 2, { chapter: null }), /at most 12 pages/);
   assert.ok(validCompositionArtwork(addCompositionChapter(full, 5, 'Next', { pageId: 'page:next', cellId: ids.cell(6) })));
   assert.equal(validCompositionArtwork({ ...full, pages: full.pages.map(page => ({ ...page, chapter: undefined })).map(({ chapter: _c, ...page }) => page) }), false);
+});
+
+test('a chapter without a name is numbered by where it stands, not by how many there are', () => {
+  const unnamed = (value, index, n) => addCompositionChapter(value, index, ' ', { pageId: ids.page(n), cellId: ids.cell(n) });
+  const names = value => value.pages.map(page => page.chapter);
+  const works = addCompositionChapter(starter(), 0, 'Works', { pageId: ids.page(2), cellId: ids.cell(2) });
+  // Added from the landing it stands second, before Works.
+  const second = unnamed(works, 0, 3);
+  assert.deepEqual(names(second), [undefined, 'Chapter 2', 'Works']);
+  // Added from the last chapter it stands fourth.
+  assert.deepEqual(names(unnamed(second, 2, 4)), [undefined, 'Chapter 2', 'Works', 'Chapter 4']);
+});
+
+test('a new chapter is opened by a chapter tile whose page is gone, not by a tile that opens something', () => {
+  const start = starter(), [stale, busy] = start.cells.map(cell => cell.id);
+  const tiles = new Map([[stale, 'Chapter tile 1'], [busy, 'Chapter tile 2']]);
+  let value = { ...start, shapes: start.shapes.map(shape => tiles.has(shape.id) ? { ...shape, name: tiles.get(shape.id) } : shape) };
+  value = setCompositionCellOpens(value, stale, { page: 'page:gone' });
+  value = setCompositionCellOpens(value, busy, 'work');
+  value = addCompositionChapter(value, 0, 'Works', { pageId: ids.page(2), cellId: ids.cell(9) });
+  assert.ok(validCompositionArtwork(value));
+  const opened = id => value.pages[0].placements.find(item => item.cellId === id).opens;
+  assert.deepEqual(opened(stale), { page: ids.page(2) });
+  assert.equal(opened(busy), 'work');
 });
 
 // Landing (page 1), then chapter Works on pages 2-4; a cell on the landing opens Works.

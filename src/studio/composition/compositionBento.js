@@ -240,11 +240,18 @@ export function setCompositionCellDepth(value, id, depth) {
   return withCellKey(value, id, 'depth', depth > 0 ? Math.round(depth * 100) / 100 : null);
 }
 
+// A click on a cell leads to one place: a website (`href`), or a page or its
+// work (`opens`). Choosing one lets go of the other.
+function withCellTarget(value, id, key, entry) {
+  const next = withCellKey(value, id, key, entry);
+  return entry == null ? next : withCellKey(next, id, key === 'href' ? 'opens' : 'href', null);
+}
+
 // A click on the cell can take the visitor to a page, or open its work.
 export function setCompositionCellOpens(value, id, opens) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
   if (opens !== null && !validCellOpens(opens)) throw new Error('Choose a page or the work to open.');
-  return withCellKey(value, id, 'opens', opens);
+  return withCellTarget(value, id, 'opens', opens);
 }
 
 // A whole tile can open the maker's shop, site or mail. Empty text removes it.
@@ -252,11 +259,7 @@ export function setCompositionCellHref(value, id, href) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
   const link = completeLink(href.trim());
   if (link && !safeArticleLink(link)) throw new Error('Use a web address such as https://your-site.com, or an email address.');
-  return { ...value, cells: value.cells.map(cell => {
-    if (cell.id !== id) return cell;
-    const { href: _previous, ...rest } = cell;
-    return link ? { ...rest, href: link } : rest;
-  }) };
+  return withCellTarget(value, id, 'href', link || null);
 }
 
 export function setCompositionCellSingleLine(value, id, singleLine) {

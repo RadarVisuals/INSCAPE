@@ -118,10 +118,19 @@ export default function HouseEditing({ house, room }) {
   </>;
 }
 
+// A drawer with nothing to drag says where its contents are made.
+const EMPTY_DRAWER = {
+  works: 'No works yet. They come from your Library: go back to the Studio, open Library and curate works there.'
+    + ' They then show up here.',
+  writing: 'No articles yet. They come from Writing: go back to the Studio, open Writing and write one there.'
+    + ' It then shows up here.',
+};
+
 function Drawer({ house, articles, error, onDismiss }) {
   const [tab, setTab] = useState('works');
   const works = house.assets.filter(asset => !asset.isCollection || asset.collectionRole === 'cover');
   const drag = (event, item) => { event.dataTransfer.setData(PAYLOAD, JSON.stringify(item)); event.dataTransfer.effectAllowed = 'copy'; };
+  const empty = !(tab === 'works' ? works : articles).length;
   return <aside className="house-drawer" aria-label="Your works and writing">
     <div className="house-drawer-head">
       <div role="tablist" aria-label="Drawer">
@@ -131,16 +140,17 @@ function Drawer({ house, articles, error, onDismiss }) {
       <p>Drag onto a cell to put it there. Drag a cell onto another to swap them. Click a cell for more.</p>
     </div>
     {error && <p className="house-drawer-error" role="alert">{error}<button type="button" aria-label="Dismiss" onClick={onDismiss}><X aria-hidden="true" /></button></p>}
-    {tab === 'works' ? <ul className="house-drawer-works">
-      {works.map(asset => <li key={asset.stableAssetId || asset.id} draggable title={asset.title || asset.name}
-        onDragStart={event => drag(event, { kind: 'work', id: asset.stableAssetId || asset.id })}>
-        <img src={libraryPreviewUrl(libraryCategoryImage(asset) || asset.thumbnailUrl || asset.imageUrl, 176)} alt={asset.title || asset.name || 'Work'} draggable={false} loading="lazy" /></li>)}
-      {!works.length && <li className="house-drawer-empty">Curate works in your Library first.</li>}
-    </ul> : <ul className="house-drawer-articles">
-      {articles.map(entry => <li key={entry.id} draggable onDragStart={event => drag(event, { kind: 'article', id: entry.id })}>
-        {entry.article.title || 'Untitled article'}</li>)}
-      {!articles.length && <li className="house-drawer-empty">Write an article in Writing first.</li>}
-    </ul>}
+    {/* The lists size and cut off their items; the empty line is its own list, so it wraps. */}
+    {empty ? <ul><li className="house-drawer-empty">{EMPTY_DRAWER[tab]}</li></ul>
+      : tab === 'works' ? <ul className="house-drawer-works">
+        {works.map(asset => <li key={asset.stableAssetId || asset.id} draggable title={asset.title || asset.name}
+          onDragStart={event => drag(event, { kind: 'work', id: asset.stableAssetId || asset.id })}>
+          <img src={libraryPreviewUrl(libraryCategoryImage(asset) || asset.thumbnailUrl || asset.imageUrl, 176)}
+            alt={asset.title || asset.name || 'Work'} draggable={false} loading="lazy" /></li>)}
+      </ul> : <ul className="house-drawer-articles">
+        {articles.map(entry => <li key={entry.id} draggable onDragStart={event => drag(event, { kind: 'article', id: entry.id })}>
+          {entry.article.title || 'Untitled article'}</li>)}
+      </ul>}
   </aside>;
 }
 

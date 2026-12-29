@@ -352,40 +352,46 @@ export function duplicateCompositionPage(value, index, id = newPageId()) {
   return { ...paged, pages: [...pages.slice(0, index + 1), copy, ...pages.slice(index + 1)] };
 }
 
-// A new page holds one empty cell over the whole frame, ready to split. With
-// a chapter name it starts that chapter.
+// A new page holds one empty cell over the whole frame, ready to split, in
+// the look every new cell starts with. With a chapter name it starts that
+// chapter.
 export function addCompositionPage(value, index, { pageId = newPageId(), cellId = 'shape:' + globalThis.crypto.randomUUID(), chapter = null } = {}) {
   const paged = withPages(value), pages = paged.pages;
   roomForPage(pages, index, Boolean(chapter));
   const padding = value.bento?.padding ?? 0;
   const frame = { left: padding, top: padding, width: PAGE_SIZE.width - padding * 2, height: PAGE_SIZE.height - padding * 2 };
-  const source = value.cells[0], appearance = value.shapes.find(shape => shape.id === source?.id);
-  const shape = { ...(appearance || { color: '#808080', opacity: 0.25, visibility: 'PUBLIC' }), id: cellId,
-    name: 'Cell ' + (value.cells.length + 1) };
-  delete shape.grain;
+  const shape = { id: cellId, name: 'Cell ' + (value.cells.length + 1), color: '#808080', opacity: 0.25, visibility: 'PUBLIC' };
   const cell = { id: cellId, members: [], mobile: { columns: 2, height: Math.max(80, Math.min(1200, Math.round(frame.height))) } };
+  const radius = value.cells[0]?.radius;
   const page = { id: pageId, ...(chapter && { chapter: String(chapter).trim() }),
-    placements: [{ cellId, frame, ...(source?.radius ? { radius: source.radius } : {}) }] };
+    placements: [{ cellId, frame, ...(radius ? { radius } : {}) }] };
   return { ...paged, shapes: [...paged.shapes, shape], cells: [...paged.cells, cell],
     canvas: { ...paged.canvas, shapes: [...(paged.canvas.shapes || []), { id: cellId, open: true, frame }] },
     ...(Array.isArray(paged.artworkLayers) ? { artworkLayers: [...paged.artworkLayers, cellId] } : {}),
     pages: [...pages.slice(0, index + 1), page, ...pages.slice(index + 1)] };
 }
 
-// A new chapter: its first page comes after the last page of the chapter `index` is in.
-// The landing's first chapter tile that opens nothing yet opens it.
+// A new chapter: its first page comes after the last page of the chapter
+// `index` is in. Without a name it goes by its number among the chapters.
+// The landing's first chapter tile that waits for a chapter opens it.
 export function addCompositionChapter(value, index, name, ids = {}) {
   const pages = compositionPages(value), chapters = compositionChapters(pages);
-  const end = chapters[chapterOfPage(chapters, index)].end, pageId = ids.pageId || newPageId();
-  const next = addCompositionPage(value, end, { ...ids, pageId, chapter: name?.trim() || `Chapter ${chapters.length + 1}` });
+  const before = chapterOfPage(chapters, index), pageId = ids.pageId || newPageId();
+  const chapter = name?.trim() || chapterTitle({ name: '' }, before + 1);
+  const next = addCompositionPage(value, chapters[before].end, { ...ids, pageId, chapter });
   return linkChapterTile(next, pageId);
 }
 
+// A landing tile made to open a chapter waits for one while it opens nothing,
+// or a page that is gone.
 const CHAPTER_TILE = /^Chapter tile \d+$/;
+export const awaitsChapter = (pages, opens, name) => CHAPTER_TILE.test(name || '')
+  && (!opens || typeof opens === 'object' && !pages.some(page => page.id === opens.page));
+
 function linkChapterTile(value, pageId) {
   const names = new Map(value.shapes.map(shape => [shape.id, shape.name]));
   const [landing, ...rest] = value.pages;
-  const free = landing.placements.find(item => !item.opens && CHAPTER_TILE.test(names.get(item.cellId) || ''));
+  const free = landing.placements.find(item => awaitsChapter(value.pages, item.opens, names.get(item.cellId)));
   if (!free) return value;
   const placements = landing.placements.map(item => item === free ? { ...item, opens: { page: pageId } } : item);
   return { ...value, pages: [{ ...landing, placements }, ...rest] };

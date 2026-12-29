@@ -26,7 +26,8 @@ import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
 import CompositionPageStrip from './CompositionPageStrip.jsx';
 import { isStarterLinkTile, isStarterTextCell } from './compositionStarters.js';
-import { compositionChapters, chapterOfPage, chapterTitle, compositionPageDocument, morphKey } from './compositionPages.js';
+import { compositionChapters, chapterOfPage, chapterTitle, compositionPageDocument, morphKey,
+  awaitsChapter } from './compositionPages.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
@@ -115,20 +116,24 @@ function openedChapter(pages, cell) {
   const chapters = compositionChapters(pages), number = chapterOfPage(chapters, target), chapter = chapters[number];
   return chapter.start === target ? chapterTitle(chapter, number) : pages[target].name || `page ${target + 1}`;
 }
-// An empty work cell, or an empty slide of one, says how to fill it.
-function CellWorkHint({ composition, cell, positions, pages, onFill }) {
+// An empty work cell, or an empty slide of one, says how to fill it, and
+// where a click on it leads: the chapter it opens, or, for a landing tile
+// that waits for one, how it gets one.
+function CellWorkHint({ composition, cell, positions, pages, landing, onFill }) {
   if (cell.tile || cell.details || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
   const page = cell.slides ? `Slide ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
   const link = !cell.slides && isStarterLinkTile(name), words = !cell.slides && isStarterTextCell(name);
   const opens = openedChapter(pages, cell);
+  const waits = landing && awaitsChapter(pages, cell.opens, name);
   const label = `${page}${link ? '+ Add a link' : words ? '+ Add text or an article' : '+ Add a work'}`;
   // The hint does what it says: a click adds text, or opens the works to choose one.
   return <span className="composition-bento-page-hint">
     {onFill && !link && !cell.slides ? <button type="button" onClick={() => onFill(words ? 'text' : 'work')}>{label}</button>
       : <span aria-hidden="true">{label}</span>}
     {opens && <small aria-hidden="true">Opens {opens}</small>}
+    {waits && <small aria-hidden="true">Add a chapter to link this tile</small>}
   </span>;
 }
 function CellFillAction({ id }) {
@@ -454,7 +459,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions} pages={store.getPages?.()}
+          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
+            pages={store.getPages?.()} landing={store.getPage?.() === 0}
             onFill={blocked || previewing ? null : kind => kind === 'text' ? addText(cell.id) : openImage(cell.id)} />
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
@@ -494,7 +500,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               title={selected.slides ? `Caption for slide ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
               placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
-              label={selected.href ? `Tile opens ${selected.href}` : 'Link this tile to a website'} title="Link to a website"
+              label={selected.href ? `Tile opens ${selected.href}` : 'Link this tile to a website'}
+              title={selected.opens ? 'Link to a website instead of what this tile opens now' : 'Link to a website'}
               value={selected.href} inputMode="url" placeholder="your-site.com or you@mail.com"
               onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>

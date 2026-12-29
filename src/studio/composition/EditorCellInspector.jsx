@@ -95,12 +95,13 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {fill}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
-    {/* In the visitor's room: where a click on the cell takes the visitor. */}
+    {/* In the visitor's room: where a click on the cell takes the visitor.
+        A cell linked to a website opens that; another choice here replaces it. */}
     <div className="space-inspector-row" title="Explore: visitors drag and zoom the work here, and cells showing the same work on this page turn to their detail"><span>Opens</span>
       <select aria-label="What a click on this cell opens" disabled={blocked}
       value={typeof cell.opens === 'string' ? cell.opens : cell.opens?.page || ''}
       onChange={event => run('cellOpens', [cell.id, event.target.value === '' ? null : CELL_OPENS.includes(event.target.value) ? event.target.value : { page: event.target.value }])}>
-      <option value="">Nothing</option>
+      <option value="">{cell.href ? 'Its website link' : 'Nothing'}</option>
       <option value="explore">Zoom into the work here</option>
       <option value="work">The work, full screen</option>
       {pageChoices(context.store.getPages?.() || [], context.store.getPage?.())}
