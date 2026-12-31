@@ -9,6 +9,8 @@ import { reportControlledError } from './diagnostics.js';
 export default function useStandaloneWallet({ beginDisconnect, onLanding = false }) {
   const standaloneWalletSessionRef = useRef(null);
   const [standaloneSignInActive, setStandaloneSignInActive] = useState(false);
+  // The modal is there, whole, over whatever asked for it.
+  const [signInShown, setSignInShown] = useState(false);
   // On the landing the modal opens by itself: 'closed', 'open' or 'failed' to load.
   const [landingModal, setLandingModal] = useState('closed');
   const loadingSignIn = useRef(null);
@@ -79,12 +81,13 @@ export default function useStandaloneWallet({ beginDisconnect, onLanding = false
       returnToSignInButton();
     }, { signal });
     window.addEventListener('popstate', callOff, { signal });
+    setSignInShown(false);
     setStandaloneSignInActive(true);
     void loader.getSession().then((session) => {
       if (!wanted()) return null;
       if (!session) { callOff(); return null; }
       return session.showSignIn({ wanted });
-    }).then(() => loading.abort()).catch((error) => {
+    }).then(() => { if (wanted()) setSignInShown(true); loading.abort(); }).catch((error) => {
       if (!wanted()) return;
       loading.abort();
       setStandaloneSignInActive(false);
@@ -125,6 +128,6 @@ export default function useStandaloneWallet({ beginDisconnect, onLanding = false
   }, [beginDisconnect]);
 
   const embedded = window.parent !== window;
-  return { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone, signInFailed,
+  return { standaloneSignInActive, signInShown, requestStandaloneSignIn, disconnectStandalone, signInFailed,
     landing: { failed: landingModal === 'failed', embedded } };
 }

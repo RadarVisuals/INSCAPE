@@ -21,6 +21,8 @@
   mask: url('/assets/brand/sign-in-marble.svg') 50% 50% / cover no-repeat;
   pointer-events: none;
 }
+.welcome::before, .welcome__room, .welcome__example img { opacity: 0; transition: opacity 200ms ease-out; }
+.welcome[data-shown]::before, .welcome[data-shown] .welcome__room, .welcome__example img[data-shown] { opacity: 1; }
 .welcome__room {
   box-sizing: border-box;
   display: grid;
@@ -35,6 +37,7 @@
 .welcome h1 { margin: 0; font-size: 64px; line-height: 1; }
 .welcome p { margin: 24px 0 40px; font-size: 22px; line-height: 32px; text-wrap: balance; }
 .welcome button {
+  min-width: 172px;
   min-height: 48px;
   padding: 8px 28px;
   border: 0;
@@ -44,6 +47,7 @@
   font: 500 16px/24px var(--font-interface);
   cursor: pointer;
 }
+.welcome button[aria-disabled] { opacity: .6; cursor: default; }
 .welcome button:hover { background: #fff; }
 .welcome :is(button, a):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 4px; }
 .welcome__example { display: grid; gap: 16px; color: inherit; font-size: 14px; line-height: 20px; text-decoration: none; }

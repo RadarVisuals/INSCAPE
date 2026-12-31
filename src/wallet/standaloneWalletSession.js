@@ -2,6 +2,7 @@ import { disconnect as disconnectWagmi, getConnection, reconnect, watchConnectio
 import { setupLuksoConnector } from '@lukso/up-modal/auto-setup';
 import { resolveStandaloneUniversalProfile } from './universalProfileValidation.js';
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
+import { showWhole } from './signInModalArrival.js';
 import { holdSignInModal } from './signInModalFocus.js';
 import { addPhoneFallback, extensionStillAsked } from './signInModalExtension.js';
 import { addSignInNote, noteSignIn } from './signInModalNote.js';
@@ -143,6 +144,7 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
         connector.showSignInModal();
         signInModal().toggleAttribute('data-landing', landing);
         releasePage = holdSignInModal(signInModal(), { landing, onGone: onSignInGone }) || releasePage;
+        await showWhole(signInModal());
       })().finally(() => {
         showSignInPromise = null;
       });
