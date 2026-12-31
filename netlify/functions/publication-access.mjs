@@ -1,4 +1,3 @@
-import { PUBLICATION_ACCESS_PATH } from '../../src/publication/domain/uploadAuthorization.js';
 import { normalizeProfileAddress } from '../../src/library/config.js';
 import { FUNCTION_RESPONSE_SECURITY_HEADERS } from '../../scripts/productionSecurityPolicy.js';
 import { readAllowedProfiles } from '../lib/publicationUploadAuth.mjs';
@@ -21,4 +20,5 @@ export function createPublicationAccessHandler({ getAllowed = readAllowedProfile
 }
 
 export default createPublicationAccessHandler();
-export const config = { path: PUBLICATION_ACCESS_PATH, method: 'GET' };
+// Netlify reads this without running the file, so the address is written out.
+export const config = { path: '/api/profile-publications/access', method: 'GET' };
