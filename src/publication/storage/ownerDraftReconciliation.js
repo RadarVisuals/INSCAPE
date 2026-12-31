@@ -38,7 +38,7 @@ export function publishedCompositionCollection(document) {
   return collection;
 }
 
-const publicationOf = (resolution, profileAddress) => ['RESOLVED', 'STALE'].includes(resolution?.status)
+export const publicationOf = (resolution, profileAddress) => ['RESOLVED', 'STALE'].includes(resolution?.status)
   ? matchingDocument(resolution.document, profileAddress) : null;
 
 // The published scapes as drafts, to show ones this device does not hold.
@@ -55,15 +55,26 @@ export function readPublishedScapes(resolution, profileAddress) {
 
 export function openStudioSpace(store, id, resolution) {
   if (store.listCompositions().some(item => item.id === id)) return store.switchComposition(id);
-  return store.switchComposition(id, { recovered: missingScapes(store, id, resolution) });
+  const recovered = missingScapes(store, id, resolution);
+  return takeAlong(store, resolution, recovered, () => store.switchComposition(id, { recovered }));
 }
 
-// Whether there is a Profile page, on this device or published. Only to say so
-// on screen: it reads the publication without checking all of it.
-export const hasProfilePage = (store, resolution) => store.listCompositions().some(item => item.id === LANDING_ID)
-  || ['RESOLVED', 'STALE'].includes(resolution?.status)
-    && resolution.document?.profile.address === normalizeProfileAddress(store.getProfileAddress())
-    && resolution.document.compositions.some(item => item.id === LANDING_ID);
+// Remembers which publication the recovered scapes come from. A device without
+// saved work takes the profile details from there too. The comparison loads when
+// it is needed, so what is here now is read first. Should the tab close before
+// that, Inscape only knows less and asks more.
+function takeAlong(store, resolution, recovered, save) {
+  const ids = recovered.map(item => item.id);
+  const withDetails = store.getRecordState().status === 'absent';
+  const saved = save();
+  const profileAddress = store.getProfileAddress(), document = publicationOf(resolution, profileAddress);
+  if (saved && document && (ids.length || withDetails)) {
+    const scapes = store.listCompositions().map(item => store.readComposition(item.id));
+    import('./scapesOnline.js').then(({ rememberTaken, PROFILE_DETAILS }) =>
+      rememberTaken(profileAddress, scapes, document, withDetails ? [...ids, PROFILE_DETAILS] : ids)).catch(() => {});
+  }
+  return saved;
+}
 
 // A new scape carries the maker's profile details, and Publish sends those along
 // when they differ. On a device without drafts they come from the publication,
@@ -80,13 +91,14 @@ export async function knownPublication(store, resolution, readAgain) {
   return status === 'ready' ? resolution : await readAgain?.() ?? resolution;
 }
 
-export function createScape(store, name, { start, resolution }) {
+export function createScape(store, name, { resolution }) {
   const profileAddress = store.getProfileAddress();
   const known = readPublishedScapes(resolution, profileAddress).status === 'ready'
     || canReplaceInvalidPublication(resolution, profileAddress);
   if (store.getRecordState().status === 'absent' && !known)
     throw new Error('Inscape could not check yet what you already published. Try again in a moment.');
-  const id = store.createComposition(name, { start, published: publishedProfile(resolution, profileAddress) });
+  const id = takeAlong(store, resolution, [],
+    () => store.createComposition(name, { published: publishedProfile(resolution, profileAddress) }));
   if (!id) throw compositionSaveError(store);
   return id;
 }
@@ -98,7 +110,8 @@ export function ensureProfilePage(store, resolution) {
   const { status, scapes } = readPublishedScapes(resolution, store.getProfileAddress());
   if (scapes.some(scape => scape.id === LANDING_ID)) return LANDING_ID;
   if (status !== 'ready') throw new Error('Inscape could not check yet whether you already have a Profile page. Try again in a moment.');
-  const id = store.createLanding({ published: publishedProfile(resolution, store.getProfileAddress()) });
+  const id = takeAlong(store, resolution, [],
+    () => store.createLanding({ published: publishedProfile(resolution, store.getProfileAddress()) }));
   if (!id) throw compositionSaveError(store);
   return id;
 }
@@ -106,10 +119,13 @@ export function ensureProfilePage(store, resolution) {
 // Brings a published scape onto this device beside the open one, which stays
 // open with its history: a page can then show it, also offline and in a backup.
 export function recoverPublishedScape(store, id, resolution) {
-  return store.addRecoveredScapes(missingScapes(store, id, resolution));
+  const recovered = missingScapes(store, id, resolution);
+  return takeAlong(store, resolution, recovered, () => store.addRecoveredScapes(recovered));
 }
 
-function missingScapes(store, id, resolution) {
+// With `replacing` the scape itself is here already, but maybe not what its
+// online version is linked with.
+export function missingScapes(store, id, resolution, replacing = false) {
   const localIds = new Set(store.listCompositions().map(item => item.id));
   const document = publicationOf(resolution, store.getProfileAddress());
   const published = new Map(document ? publishedCompositions(document).map(entry => [entry.id, entry]) : []);
@@ -120,9 +136,10 @@ function missingScapes(store, id, resolution) {
   const recovered = [];
   for (const key of required) {
     const entry = published.get(key);
-    if (localIds.has(key) || !entry) continue;
+    const replaced = replacing && key === id;
+    if (localIds.has(key) && !replaced || !entry) continue;
     const { name, introduction, thumbnailCrop } = entry;
-    recovered.push({ id: key, name, introduction, thumbnailCrop, draft: restoreCompositionDraft(document, entry) });
+    if (!replaced) recovered.push({ id: key, name, introduction, thumbnailCrop, draft: restoreCompositionDraft(document, entry) });
     for (const link of entry.content.links || []) {
       for (const ref of [link.destination, link.source, link.controller, ...Object.values(link.sources || {})]) {
         if (ref?.profileAddress === document.profile.address) required.add(ref.compositionId);

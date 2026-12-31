@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { Maximize2 } from 'lucide-react';
 import { overlap } from '../../gallery/workPlaces.js';
 import { pressTravelled } from '../../canvas/press.js';
+import { workName } from '../../library/workName.js';
 import ImageArtwork, { paintedArtworkMedia, placedArtwork } from '../image/ImageArtwork.jsx';
 import '../image/imageModule.css';
 import './composition.css';
@@ -17,7 +18,10 @@ function useBounds(ref) {
     if (!node) return;
     // Rendering owns layout pixels. Inspection/camera transforms change screen
     // bounds, but must never feed a second scale into the media projection.
-    const style = getComputedStyle(node), width = parseFloat(style.width), height = parseFloat(style.height);
+    const style = getComputedStyle(node);
+    let width = parseFloat(style.width), height = parseFloat(style.height);
+    // A box that is flat still has no room for a work: it waits for a real size.
+    if (!(width > 0 && height > 0)) width = height = 0;
     setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
   }, [ref]);
   useLayoutEffect(measure, [measure]);
@@ -65,7 +69,7 @@ function screenPlace(node, { width, height }, visible, fitted) {
 }
 
 // `visible` is the part of a free image that the canvas does not cut off.
-export function CompositionImage({ record, alignment, visible, grain, onRecoverFocus, decorative = false }) {
+export function CompositionImage({ record, alignment, visible, grain, caption, onRecoverFocus, decorative = false }) {
   const node = useRef(null), size = useBounds(node), [recoveryHost, setRecoveryHost] = useState(null);
   const artwork = record?.artwork;
   // On a visitor's page a work can be entered. A click on a live SVG wakes
@@ -85,7 +89,7 @@ export function CompositionImage({ record, alignment, visible, grain, onRecoverF
       const box = getComputedStyle(node.current), frame = { left: 0, top: 0, width: parseFloat(box.width), height: parseFloat(box.height) };
       return screenPlace(node.current, frame, visible, placedArtwork(artwork, media, frame, artwork.crop, alignment).fitted);
     };
-    enter({ artwork, media, live: living, node: node.current, place, grain });
+    enter({ artwork, caption, media, live: living, node: node.current, place, grain });
   };
   const click = event => {
     const travelled = pressTravelled(press.current, { x: event.clientX, y: event.clientY });
@@ -101,15 +105,22 @@ export function CompositionImage({ record, alignment, visible, grain, onRecoverF
     event.stopPropagation();
     open();
   };
-  const label = decorative ? undefined : record?.name || artwork?.asset?.name || 'Artwork';
+  // The keyboard always opens the work full screen: there a live work gets the
+  // keys, and Escape leads back.
+  const keyDown = event => {
+    if (event.target !== event.currentTarget || event.repeat || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    open();
+  };
+  const label = decorative ? undefined : artwork?.asset ? workName(artwork.asset, caption) : record?.name || 'Artwork';
   const description = decorative ? undefined : artwork?.asset?.description || undefined;
   return <div className="composition-image" ref={node} data-live={live || undefined}
     style={visible && { '--visible-top': `${visible.top}px`, '--visible-left': `${visible.left}px`,
       '--visible-right': `${size.width - visible.left - visible.width}px`, '--visible-bottom': `${size.height - visible.top - visible.height}px` }}>
-    <div className="composition-artwork" role={decorative ? undefined : 'img'} aria-hidden={decorative || undefined}
+    <div className="composition-artwork" role={decorative ? undefined : enterable ? 'button' : 'img'} tabIndex={enterable ? 0 : undefined} aria-hidden={decorative || undefined}
       aria-label={label} aria-description={description} data-enterable={enterable || undefined}
       onPointerDown={enterable ? event => { press.current = { x: event.clientX, y: event.clientY }; } : undefined}
-      onClick={enterable ? click : undefined}>
+      onClick={enterable ? click : undefined} onKeyDown={enterable ? keyDown : undefined}>
       {artwork && size.width > 0 && <ImageArtwork artwork={artwork} alignment={alignment} crop={artwork.crop}
         rectangle={{ left: 0, top: 0, ...size }} visible={visible} recoveryHost={recoveryHost} onRecoverFocus={onRecoverFocus} htmlSvgViewport />}
     </div>

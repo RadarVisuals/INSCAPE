@@ -1,10 +1,12 @@
 import { metadataFiles, metadataImages as collectMetadataImages } from './metadataImages.js';
-import { createPublicClient, fallback, getAddress, http } from 'viem';
+import { fallback, getAddress, http } from 'viem';
 import { lukso } from 'viem/chains';
+import { createChainReader } from '../chainReader.js';
 import { IPFS_GATEWAY_URL, LUKSO_RPC_FALLBACK_URLS, LUKSO_RPC_URL, normalizeProfileAddress } from '../config.js';
 import { resolveContentUrl } from './resolveContentUrl.js';
 import { decodeVerifiedOnchainJsonDataUri } from './onchainDataUri.js';
 import { fetchMetadataJson } from './fetchMetadataJson.js';
+import { readWorkCredits } from './workCredits.js';
 import { decodeMetadataPointer as decodePointer, decodeStoredNumber as decodeNumber,
   decodeTokenIdForMetadata as decodeTokenId } from './lspMetadataDecoding.js';
 
@@ -35,7 +37,7 @@ function metadataAttributes(document) {
 function createClient(primary, fallbacks) {
   const urls = [...new Set([primary, ...String(fallbacks || '').split(/[\n,]/u)].map((value) => value.trim()).filter(Boolean))];
   const transports = urls.map((url) => http(url, { timeout: 20_000, retryCount: 2, retryDelay: 750 }));
-  return createPublicClient({ chain: lukso, transport: transports.length > 1 ? fallback(transports) : transports[0] });
+  return createChainReader({ chain: lukso, transport: transports.length > 1 ? fallback(transports) : transports[0] });
 }
 async function fetchDocument(pointer, { fetchImpl, ipfsGateway, signal, metadataResponseMs, strict, refreshContract }) {
   const uri = pointer?.url;
@@ -132,6 +134,7 @@ export function createLsp8CollectionMetadataResolver({
     return new Map(outcomes.filter((outcome) => outcome && !outcome.error).map((outcome) => [outcome.tokenId, outcome]));
   }
   return { source: 'DIRECT LUKSO RPC', resolve,
+    resolveCredits: work => readWorkCredits(publicClient, work),
     async resolveAttachments(contract, tokenId, { signal } = {}) {
       if (!normalizeProfileAddress(contract) || !/^0x[0-9a-f]{64}$/iu.test(tokenId || ''))
         throw new Error('Token attachments require a contract and complete bytes32 token ID.');

@@ -103,6 +103,13 @@ export async function openWorkspaceDatabase(factory, scope, readLegacy, validate
   } catch (error) { db.close(); throw error; }
 }
 
+// What stands here, whether or not this version can read it.
+export async function readSavedRows(factory, scope) {
+  const db = await open(factory);
+  try { return await transaction(db, 'readonly', (meta, data, run, finish) => readRows(data, scope, run, finish)); }
+  finally { db.close(); }
+}
+
 export function readCommittedRows(db, scope, afterRevision) {
   return transaction(db, 'readonly', (meta, data, run, finish) => {
     meta.get(scope).onsuccess = run(header => {

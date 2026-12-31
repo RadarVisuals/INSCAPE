@@ -61,6 +61,9 @@ export function createWorld() {
     const cid = ipfs.add(plainPicture(width, height, colour), 'image/png');
     indexer.addWork({ ...work, width, height, cid, holder: MAKER.address, maker: MAKER.name });
   }
-  return { ipfs, chain, indexer, uploads: createUploadService({ ipfs, chain }),
-    wallet: createWallet({ address: MAKER.address, chain }) };
+  // What any page asked of its wallet, to see that nothing was signed or sent unasked.
+  const walletAsked = [];
+  return { ipfs, chain, indexer, walletAsked, uploads: createUploadService({ ipfs, chain }),
+    // Every browser has its own extension, which knows Inscape only after signing in there.
+    newWallet: () => createWallet({ address: MAKER.address, chain, asked: walletAsked }) };
 }

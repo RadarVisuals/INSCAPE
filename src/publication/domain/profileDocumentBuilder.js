@@ -57,6 +57,17 @@ function normalizeCompositionDocument(flat) {
   return compositionDocument(envelope, envelope.compositions[0]);
 }
 
+// A profile picture from the Library is only there once the Library has loaded it.
+function chosenAvatar({ mode, stableAssetId, selectedMedia }, assetRecords) {
+  if (mode !== 'inscape' || !stableAssetId) return null;
+  const records = assetRecords instanceof Map ? [...assetRecords.values()] : assetRecords;
+  if (!records.some(asset => asset?.id === stableAssetId)) {
+    throw publicationError('INSCAPE_PROFILE_PICTURE_UNAVAILABLE',
+      'Your profile picture is still loading from your Library. Try again in a moment.');
+  }
+  return createProfileDocumentAssetResolver(assetRecords)(stableAssetId, selectedMedia);
+}
+
 // One composition combined with the shared profile data (see publishedCompositions.js).
 export function buildCompositionDocument({
   assetRecords = [],
@@ -81,11 +92,8 @@ export function buildCompositionDocument({
   const created = timestamp(createdAt ?? 0, 'Document creation time');
   const exported = timestamp(exportedAt ?? createdAt ?? 0, 'Document export time');
   if (Date.parse(created) > Date.parse(exported)) throw new TypeError('Document creation time cannot follow export time');
-  const resolveAvatarAsset = createProfileDocumentAssetResolver(assetRecords);
   const identity = structuredClone(draft.identityPresentation);
-  const avatarAsset = identity.avatar.mode === 'inscape' && identity.avatar.stableAssetId
-    ? resolveAvatarAsset(identity.avatar.stableAssetId, identity.avatar.selectedMedia)
-    : null;
+  const avatarAsset = chosenAvatar(identity.avatar, assetRecords);
   const { version: _artworkVersion, ...publicArtwork } = projectCompositionEditorDocument({ ...draft, canvas: canvas || draft.canvas });
   const { shapes, imageModules, texts, canvas: publicSpace } = publicArtwork;
   const companions = draft.companions ? projectKeeperDocks(draft.companions) : undefined;

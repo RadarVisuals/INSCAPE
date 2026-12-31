@@ -1,8 +1,7 @@
 import { validSlides, pruneSwipeLinks, slideCount } from './cellSlides.js';
 import {
   compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READING_WIDTH,
-  responsiveCellImage, responsiveCellImages, responsiveImageHeight, responsiveImageFrame,
-  responsiveCellArtwork, responsiveArtworkHeight, responsiveArtworkFrames,
+  responsiveCellPages, responsivePageHeight, responsiveImageFrame, responsiveArtworkFrames,
 } from './compositionResponsiveImages.js';
 import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMembers, positionCompositionMembers, compositionMemberAnchor } from './editorCellGeometry.js';
 import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptyShape } from '../shape/shapes.js';
@@ -374,9 +373,6 @@ export function cellIsFree(cell) {
   return !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.slides && !cell.href;
 }
 
-// A scape fills its cell alone; every other cell also takes a text.
-export const cellTakesText = (value, cell) => !cellScape(value, cell);
-
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
   return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.href);
@@ -414,9 +410,9 @@ export function compositionResponsiveLayout(value, viewportWidth) {
   const height = area.height * scale;
   const progressive = !mobile && scale < 1 && visible.length > 1 && value.bento
     ? progressiveCompositionFrames(value, visible, scale, gap, (cell, cellWidth) => {
-      const original = compositionModuleWindow(value, cell.id), image = responsiveCellImage(value, cell), artwork = responsiveCellArtwork(value, cell);
+      const original = compositionModuleWindow(value, cell.id), [page] = responsiveCellPages(value, cell);
       return cell.mobile.autoHeight === false ? cell.mobile.height
-        : image ? responsiveImageHeight(image, cellWidth) : artwork ? responsiveArtworkHeight(artwork, cellWidth)
+        : page ? responsivePageHeight(page, cellWidth)
         : Math.max(80, original.height * cellWidth / original.width);
     }) : null;
   const stacked = Boolean(progressive && visible.some(cell => compositionModuleWindow(value, cell.id).width * scale < COMPOSITION_READING_WIDTH));
@@ -429,9 +425,7 @@ export function compositionResponsiveLayout(value, viewportWidth) {
   }
   const cells = visible.map(cell => {
     const original = compositionModuleWindow(value, cell.id);
-    const images = responsiveCellImages(value, cell);
-    const image = images[0];
-    const artwork = responsiveCellArtwork(value, cell);
+    const pages = responsiveCellPages(value, cell);
     let window = windows[cell.id];
     if (progressive) {
       window = progressive[cell.id]; windows[cell.id] = window;
@@ -440,8 +434,8 @@ export function compositionResponsiveLayout(value, viewportWidth) {
       const columns = cell.mobile.columns;
       if (column + columns > 2) { rowTop += rowHeight + gap; column = 0; rowHeight = 0; }
       const cellWidth = columns === 2 ? width : (width - gap) / 2;
-      const baseHeight = cell.singleLine ? original.height : image && cell.mobile.autoHeight !== false ? responsiveImageHeight(image, cellWidth)
-        : artwork && cell.mobile.autoHeight !== false ? responsiveArtworkHeight(artwork, cellWidth)
+      const baseHeight = cell.singleLine ? original.height
+        : pages.length && cell.mobile.autoHeight !== false ? responsivePageHeight(pages[0], cellWidth)
         : cellScape(value, cell) && cell.mobile.autoHeight !== false ? scapeTileHeight(original, cellWidth)
         : cell.tile === 'profile' && cell.mobile.autoHeight !== false ? profileTileHeight(cellWidth)
         : mobile || cell.mobile.autoHeight === false ? cell.mobile.height : Math.max(80, original.height * scale);
@@ -457,7 +451,8 @@ export function compositionResponsiveLayout(value, viewportWidth) {
       // authored group with its cell while preserving the chosen alignment.
       const projected = projectCompositionCellMembers(original, window, frames, cell,
         { responsive: true, anchorScale: reflowed || cell.singleLine ? 1 : undefined });
-      const artworkFrames = reflowed && artwork ? responsiveArtworkFrames(artwork, frames, original, window) : {};
+      const artworkFrames = !reflowed ? {} : Object.assign({}, ...pages.filter(page => page.ids)
+        .map(page => responsiveArtworkFrames(page, frames, original, window)));
       for (const id of cell.members) {
         if (!windows[id]) continue;
         const override = mobile && cell.mobile.placements?.find(item => item.id === id)?.frame;
@@ -466,10 +461,11 @@ export function compositionResponsiveLayout(value, viewportWidth) {
           width: override.width * overrideScale, height: override.height * overrideScale } : projected[id];
         // A desktop crop covering its cell remains cell-filling after reflow.
         // Position anchors must not shrink that viewport; explicit phone edits win.
-        const alone = images.find(item => item.id === id);
+        const alone = pages.find(page => page.id === id);
         if (!override && reflowed && alone && (alone.fillsCell || !compositionMemberAnchor(cell, [id])))
           frame = responsiveImageFrame(alone, original, window);
-        if (!override && artworkFrames[id] && !compositionMemberAnchor(cell, [id])) frame = artworkFrames[id];
+        const covering = pages.some(page => page.ids?.includes(id) && page.fillsCell);
+        if (!override && artworkFrames[id] && (covering || !compositionMemberAnchor(cell, [id]))) frame = artworkFrames[id];
         if (!override && id.startsWith('text:') && !compositionMemberAnchor(cell, [id])) {
           const oldWidth = frame.width, source = frames[id], fitted = cell.fitText?.includes(id);
           frame = { ...frame, width: fitted ? Math.min(source.width, window.width) : source.width / original.width * window.width,

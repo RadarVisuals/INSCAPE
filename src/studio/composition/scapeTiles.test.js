@@ -10,7 +10,7 @@ import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { publishedPresentationSnapshot, resolvePresentationSource, studioPresentationSnapshot } from '../../gallery/presentationSources.js';
 import { openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
-import { cellTakesText, compositionModuleWindow, compositionResponsiveLayout, validCompositionArtwork } from './compositionEditorDocument.js';
+import { compositionModuleWindow, compositionResponsiveLayout, validCompositionArtwork } from './compositionEditorDocument.js';
 import { addTextModule } from '../text/textSession.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { asVisitorsSeeIt, placeableScapes, placedScapeEntries } from './scapeTiles.js';
@@ -43,7 +43,7 @@ const candidatesOf = root => compositionPublicationCandidates({ record: root.get
 const publish = (root, selectedIds, previousDocument = null) => buildCompositionPublication({
   candidates: candidatesOf(root), selectedIds, previousDocument, includeShared: !previousDocument });
 
-test('the text tool is offered in exactly the cells that can hold a text', () => {
+test('every cell takes a text, except one that a scape or a part of the profile fills', () => {
   const contents = {
     empty: () => null, scape: (id, other, waves) => ['cellScape', [id, waves]],
     profile: id => ['cellTile', [id, 'profile']], picture: id => ['cellTile', [id, 'picture']],
@@ -58,9 +58,8 @@ test('the text tool is offered in exactly the cells that can hold a text', () =>
       const value = scope.getComposition();
       const store = { ...scope, commitCompletedOperation: (next, options) => scope.commitInCell(cell.id, next, options) };
       const add = () => addTextModule(store, profile, { frame: compositionModuleWindow(value, cell.id), cellId: cell.id });
-      const takesText = cellTakesText(value, value.cells.find(item => item.id === cell.id));
-      assert.equal(takesText, name !== 'scape', name);
-      if (takesText) assert.ok(add(), name); else assert.throws(add, /could not be saved/);
+      if (['scape', 'profile', 'picture'].includes(name)) assert.throws(add, /could not be saved/);
+      else assert.ok(add(), name);
     });
   }
 });

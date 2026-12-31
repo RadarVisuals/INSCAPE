@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import { StartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
+import { plainName } from './identity/domain/plainName.js';
 import { canReplaceInvalidPublication } from '../publication/domain/canReplaceInvalidPublication.js';
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import PublishedProfileDocumentPreview from './PublishedProfileDocumentPreview.jsx';
@@ -16,16 +17,34 @@ import { overviewRoomOpeners } from '../studio/studioRoom.js';
 const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
+
+// The parts of a published page open one inside the other. Asked for together,
+// while its document is still being read, they do not wait for each other.
+const PAGE_PARTS = [() => import('./ProfileDocumentPreview.jsx'), () => import('./ProfileOverview.jsx')];
+const SECTION_PARTS = {
+  Profile: () => import('./VisitorLanding.jsx'),
+  Gallery: () => import('./PublishedCanvasGallery.jsx'),
+  Writing: () => import('./PublishedWriting.jsx'),
+};
+function loadPageAhead(section) {
+  // A part that does not come is asked for again where it is shown.
+  for (const load of [...PAGE_PARTS, SECTION_PARTS[section]]) load?.().catch(() => {});
+}
+
 const emptyEntries = [];
 const emptySnapshot = { entries: emptyEntries };
 
 const STATUS_COPY = Object.freeze({
   CONTEXT_REQUIRED: ['Which profile?', 'Open Inscape from a Universal Profile, or add a profile address to the link while developing.'],
+  NOT_A_PROFILE: ['No profile at this address', 'This address is not a Universal Profile. Check the link, or ask the artist for theirs.'],
   LOADING: ['Opening profile…', 'Reading and checking the published profile.'],
   UNAVAILABLE: ['Nothing published yet', 'This Universal Profile has not published anything on Inscape.'],
   INVALID: ['This publication can’t be read', 'The published profile could not be verified. It may come from an older version of Inscape. Publishing again from Studio replaces it.'],
   ERROR: ['Profile temporarily unavailable', 'The LUKSO network or the IPFS gateway could not be reached. Try again in a moment.']
 });
+
+// Trying again would give the same answer.
+const NOTHING_TO_RETRY = ['CONTEXT_REQUIRED', 'NOT_A_PROFILE'];
 
 function RetryButton({ state, onRetry }) {
   return <button type="button" className="published-profile-retry" onClick={onRetry} disabled={state?.busy}
@@ -46,7 +65,7 @@ function PublishedStatusSurface({ state, own, onRetry, onReviewReplacement }) {
         <p>{message}</p><code>{state?.address}</code>
         <div className="published-profile-actions">
           {onReviewReplacement && <button type="button" onClick={onReviewReplacement}>Publish again from Studio</button>}
-          {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && state?.status !== 'CONTEXT_REQUIRED' && <RetryButton state={state} onRetry={onRetry} />}
+          {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && !NOTHING_TO_RETRY.includes(state?.status) && <RetryButton state={state} onRetry={onRetry} />}
         </div>
         {supportRequired && <AlphaSupportPanel
           code={state.status === PUBLISHED_PROFILE_STATUS.INVALID
@@ -64,15 +83,15 @@ const ownerScapes = ownerDestinations => overviewRoomOpeners(ownerDestinations?.
 
 // Before anything is published, the owner gets the first steps (FirstStepsGuide);
 // visitors see that nothing is here yet.
-function UnpublishedProfileNotice({ own, ownerDestinations }) {
+function unpublishedNotice(own, ownerDestinations) {
   if (own && ownerDestinations?.Studio) return null;
-  return <p className="visitor-notice">
-    {own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.'}
-  </p>;
+  return own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.';
 }
 
-function UnpublishedProfilePage({ address, account, state, entry, onRetry, onReviewReplacement, ...header }) {
+function UnpublishedProfilePage({ address, account, state: resolution, entry, onRetry, onReviewReplacement, ...header }) {
   const identity = useProfileIdentity(address);
+  // An address without a profile fails to load like a network that is down.
+  const state = identity?.errorCode === 'NOT_UNIVERSAL_PROFILE' ? { status: 'NOT_A_PROFILE', address } : resolution;
   const own = address && account?.address?.toLowerCase() === address.toLowerCase();
   const name = identity?.name || (own && account.name);
   const avatarUrl = identity?.avatarUrl || (own && account.avatarUrl) || null;
@@ -90,10 +109,8 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
       emptyTabs={['Gallery', 'Writing']} {...header} />
     {unpublished ? <Suspense fallback={<p role="status">Opening {current}.</p>}>
       {current !== 'Profile' && <StartupDestinationReady />}
-      {current === 'Profile' && <>
-        <VisitorProfile model={model} identity={identity} />
-        <UnpublishedProfileNotice own={own} ownerDestinations={header.ownerDestinations} />
-      </>}
+      {current === 'Profile' && <VisitorProfile model={model} identity={identity}
+        notice={unpublishedNotice(own, header.ownerDestinations)} />}
       {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot}
         onCreate={own ? ownerScapes(header.ownerDestinations) : undefined} />}
       {current === 'Writing' && <PublishedWriting
@@ -107,7 +124,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
 // The browser tab names the profile that is open.
 function useProfileTabTitle(address, displayName) {
   const identity = useProfileIdentity(address);
-  const name = address ? displayName || identity?.name || shortProfileAddress(address) : null;
+  const name = address ? plainName(displayName || identity?.name) || shortProfileAddress(address) : null;
   useEffect(() => {
     if (!name) return undefined;
     document.title = name;
@@ -122,6 +139,8 @@ export default function PublishedProfileBoundary({
   entry, onOpenOverview, onOpenCanvas, onOpenWriting, onOpenArticle, onOpenDoor,
 }) {
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
+  const section = entry?.section;
+  useEffect(() => { if (address) loadPageAhead(section); }, [address, section]);
   useProfileTabTitle(address, visibleDocument?.identityPresentation?.brand?.displayName);
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
   const returnToSpace = ownProfile ? onReturnToSpace : null;

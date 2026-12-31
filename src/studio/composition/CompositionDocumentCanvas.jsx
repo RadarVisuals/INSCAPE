@@ -4,7 +4,7 @@ import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { shownWork, stripWorks } from './nftDetails.js';
 import CompositionStrips from './CompositionStrips.jsx';
-import { positionsShowing, slideCount, slideIndex, slideKey, slideOf, swipeOffset, playedSwipeDirection } from './cellSlides.js';
+import { positionsShowing, slideCount, slideIndex, slideKey, slideOf, slidesHoldWork, swipeOffset, playedSwipeDirection, workCaption } from './cellSlides.js';
 import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
@@ -23,8 +23,8 @@ import CompositionTextReader from './CompositionTextReader.jsx';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
-import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import CellCaption from './CellCaption.jsx';
+import SlideDots from './SlideDots.jsx';
 import PageTexture from './PageTexture.jsx';
 import './compositionDocument.css';
 
@@ -51,7 +51,7 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
     const anchor = compositionMemberAnchor(cell, [id]);
     const visible = cell ? undefined : visibleFramePart(rect, { left: 0, top: 0, width: canvasWidth, height: canvasHeight });
     return <CompositionImage record={item} visible={visible} alignment={anchor?.members.length === 1 ? anchor : undefined}
-      grain={grainOver(composition, cell)} />;
+      grain={grainOver(composition, cell)} caption={cell && workCaption(cell, id)} />;
   }
   const article = cell ? compositionFluidText(item.article, rect.width, compositionModuleWindow(composition, id).width) : item.article;
   const appearance = textAppearance(article);
@@ -71,10 +71,9 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 // Layout is derived at the viewport width; no second saved composition exists.
 // `showing` is a work that is in view from the start, on whichever slide it is.
 export default function CompositionDocumentCanvas({
-  composition, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false, showing,
+  composition, mode, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false, showing,
 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
-  const { mode } = useInterfaceTheme();
   // What tiles without a colour of their own show, and their words are read on.
   const ground = canvasColor(composition) || themeCanvasColor(mode);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
@@ -110,7 +109,7 @@ export default function CompositionDocumentCanvas({
   const textFit = paintScale / textScale;
   const profileScale = fitted ? 1 : paintScale;
   const start = useMemo(() => positionsShowing(composition.cells, showing), [composition.cells, showing]);
-  const { positions, range, warm, events: swipeEvents } = useCellSwipe(composition, canvas, start);
+  const { positions, range, warm, turn, events: swipeEvents } = useCellSwipe(composition, canvas, start);
   const [reading, setReading] = useState(null);
   // The work a visitor picked in each strips cell, for its details cell.
   const [picks, setPicks] = useState({});
@@ -211,7 +210,7 @@ export default function CompositionDocumentCanvas({
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
       style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1),
-        background: canvasColor(composition) || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
+        background: canvasColor(composition) || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%`, '--over-link': order.length + 3 }}>
       {layout && layout.cells.map(cell => {
         const moving = range?.key === slideKey(cell);
         const active = moving ? wrapSlide(range.nearest, slideCount(cell)) : slideIndex(cell, positions);
@@ -246,7 +245,8 @@ export default function CompositionDocumentCanvas({
         // side would let a thin line of the page through between them.
         const step = (direction, size) => direction * Math.max(0, size - 1) + 'px';
         return <div key={cell.id} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
-            style={moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 } : frame}
+            style={{ ...frame, borderRadius: cell.radius || 0,
+              ...(moving && { '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell) }) }}
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
             <section className="composition-document-cell" data-cell-id={cell.id}
               style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: layerOrder.get(cell.id) ?? -1, borderRadius: cell.radius || 0 }}>
@@ -289,6 +289,8 @@ export default function CompositionDocumentCanvas({
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
+            {interactive && slidesHoldWork(cell) && <SlideDots count={slideCount(cell)} active={active} zIndex={order.length + 3}
+              onNext={() => turn(cell)} />}
             <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={ground}
               font={composition.font} size={Math.max(11, 14 * paintScale)}
               style={{ inset: 0, zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />

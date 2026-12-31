@@ -84,8 +84,10 @@
 }
 .work-button svg { width: 18px; height: 18px; }
 .work-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+/* Named and not currentColor: mixed with a colour that is a mix itself, that
+   makes Safari's engine crash. */
 @media (hover: hover) {
-  .work-button:hover:not(.gallery-step) { background: color-mix(in srgb, currentColor 14%, var(--button-ground, transparent)); }
+  .work-button:hover:not(.gallery-step) { background: color-mix(in srgb, var(--spread-heading) 14%, var(--button-ground, transparent)); }
 }
 /* An enlarged work can lie under this one, so it brings some ground. */
 .work-viewer-back {

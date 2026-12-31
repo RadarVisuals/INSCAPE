@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { ChevronLeft, ZoomIn, Shrink, Expand, Ruler, X } from 'lucide-react';
 import ImageWindow from './ImageWindow.jsx';
 import ImageArtwork, { paintedArtworkMedia } from './ImageArtwork.jsx';
-import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
+import { FitButtons, FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { isImageFill, panImageCrop, zoomImageCrop } from './imageFraming.js';
 import { useContextToolTarget } from '../editor/ContextToolbar.jsx';
 import ArtworkTransformTools from '../editor/ArtworkTransformTools.jsx';
@@ -266,6 +266,9 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
       title={ownerCell ? 'Fill this cell with a centred crop. Edges may be cropped.' : 'Fill the image frame with a centred crop. Edges may be cropped.'}
       onClick={() => fitImage({ ...IMAGE_FILL_CROP })}><Expand size={16} />Fill</button>
   </>;
+  const fitButtons = ownerCell && artwork && <FitButtons label="image" disabled={!editable || inspect}
+    fitted={displayedCrop === null} filled={isImageFill(displayedCrop)}
+    onFit={() => fitImage(null)} onFill={() => fitImage({ ...IMAGE_FILL_CROP })} />;
   // A cell decides the size of its works; only a free Image has one of its own.
   const originalSizeButton = (compact = false) => !ownerCell && <button type="button"
     className={compact ? 'editor-object-toolbar-button' : 'workflow-tactile-control'} disabled={!artwork}
@@ -282,7 +285,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     ...sizeLimits,
   }), [editable, framing, inspect, record, store, profileAddress, layout, setError, sizeLimits]);
   // Only the tool's presentation moves to the shared dock. Validation, saving and undo remain with this Image.
-  useSpaceToolSource(record.id, { actions: { disabled: !editable || inspect,
+  useSpaceToolSource(record.id, { fit: fitButtons, actions: { disabled: !editable || inspect,
     duplicate: { disabled: !canDuplicate, reason: !canDuplicate ? 'At most sixteen Image elements are supported.' : undefined, run: duplicate } },
     image: ({ transform, position, information }) => <section key={record.id} className="space-image-inspector" data-space-inspection-target={record.id} aria-label={`${record.name} Image settings`}>
     {!presentation.open ? <p>Open this Image to edit its settings.</p>
@@ -338,7 +341,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
       quickTools={editable && !inspect && (framing || !ownerCell || cells.editingCellId === ownerCell.id) ? <>
         {framing ? <FrameControls {...imageFrame} /> : <>
           <LayerNameInput compact label="Image layer name" name={record.name} onRename={name => save({ ...record, name }, record)} />
-          {frameButton()}{originalSizeButton(true)}{replacementButton(true)}<ArtworkInfoButton targetId={record.id} /></>}
+          {fitButtons}{frameButton()}{originalSizeButton(true)}{replacementButton(true)}<ArtworkInfoButton targetId={record.id} /></>}
         {failure?.surface === 'actions' && <span role="alert" className="image-module__error">{error}</span>}
       </> : null}>
       {(renderRectangle, visiblePart) => <>

@@ -3,6 +3,7 @@ import StudioWindow from '../StudioWindow.jsx';
 import StudioBackupControls from './StudioBackupControls.jsx';
 import { acquireProfileEditor, editsProfile } from './profileEditorLease.js';
 import { createStudioDraftStore } from './studioDraftStore.js';
+import WorkspaceRecoveryButton from './workspace/WorkspaceRecoveryButton.jsx';
 import { useWorkspaceStatus } from './workspace/WorkspaceBoundary.jsx';
 import { hydrateWorkspace } from './workspace/profileWorkspace.js';
 
@@ -44,7 +45,10 @@ export default function ProfileBackup({ profileAddress, onClose }) {
   return <StudioWindow title="Backup" onClose={onClose}>
     <div className="studio-window-body">
       {loading ? <p role="status">Opening your saved workspace…</p>
-        : workspace.status === 'blocked' ? <p role="alert">{workspace.message}</p>
+        : workspace.status === 'blocked' ? <>
+          <p role="alert">{workspace.message}</p>
+          <WorkspaceRecoveryButton profile={profileAddress} asSaved className="studio-window-primary" />
+        </>
           : <BackupControls profileAddress={profileAddress} access={access} />}
     </div>
   </StudioWindow>;

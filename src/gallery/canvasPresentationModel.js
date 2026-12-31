@@ -1,3 +1,4 @@
+import { workName } from '../library/workName.js';
 import { assetPictureUrl } from '../artwork/livePictures.js';
 import { resolveCameraPoint, resolveCameraSpot } from '../studio/saving/domain/cameraPoints.js';
 import { createProfileDocumentAssetDossier } from '../profile/profileDocumentAssetDossier.js';
@@ -20,7 +21,7 @@ export function canvasArtworkSources(model) {
       continue;
     }
     const dossier = createProfileDocumentAssetDossier(asset);
-    sources.set(key, { id: key, name: dossier?.title || 'Artwork source unavailable', dossier, media: assetPictureUrl(asset), frames: [frame] });
+    sources.set(key, { id: key, name: dossier ? workName(asset) : 'Artwork source unavailable', dossier, media: assetPictureUrl(asset), frames: [frame] });
   }
   return [...sources.values()];
 }

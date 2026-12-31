@@ -6,6 +6,7 @@ import { projectStudioTransform, projectStudioImageRenderRectangle } from '../st
 import { projectCroppedMediaRectangle } from './focus/focusCrop.js';
 import { fitNativeMediaRectangle } from './mediaRectangle.js';
 import ArticleView from '../studio/text/ArticleView.jsx';
+import { artworkPreview } from '../library/data/libraryImagePreview.js';
 import { textWindowStyle } from '../studio/text/domain/article.js';
 
 const sameGeometry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -13,15 +14,21 @@ const sameGeometry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function ImageMiniature({ source, width, height }) {
   const artwork = source.artwork, media = artwork?.asset?.media;
   const { src } = useLivePicture(assetPictureUrl(artwork?.asset));
-  const [failed, setFailed] = useState(null);
-  if (!media || !src || failed === src) return <div className="navigator-media-missing"><span>Image</span></div>;
+  const [failed, setFailed] = useState(null), [painted, setPainted] = useState(null);
+  // A tile on a phone showed a copy: it stays until the original is there, also when that never comes.
+  const copy = painted === src ? null : artworkPreview(src)?.url;
+  if (!media || !src || failed === src && !copy) return <div className="navigator-media-missing"><span>Image</span></div>;
   const projection = projectStudioTransform(artwork.transform, media, source.crop);
   const rectangle = { left: 0, top: 0, width, height };
   const fitted = source.crop ? projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop) : fitNativeMediaRectangle(rectangle, projection.dimensions);
   const image = projectStudioImageRenderRectangle(fitted, projection);
-  return <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"><image key={src} data-preview-paint="pending" onLoad={markPreviewPainted} href={src}
-    x={image.left} y={image.top} width={image.width} height={image.height} preserveAspectRatio="none" onError={() => setFailed(src)}
-    transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${artwork.transform.mirrorX ? -1 : 1} ${artwork.transform.mirrorY ? -1 : 1}) rotate(${artwork.transform.quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} /></svg>;
+  const place = { x: image.left, y: image.top, width: image.width, height: image.height, preserveAspectRatio: 'none',
+    transform: `translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${artwork.transform.mirrorX ? -1 : 1} ${artwork.transform.mirrorY ? -1 : 1}) rotate(${artwork.transform.quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})` };
+  return <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+    {copy && <image {...place} href={copy} />}
+    {failed !== src && <image key={src} {...place} data-preview-paint="pending" href={src} onError={() => setFailed(src)}
+      onLoad={event => { markPreviewPainted(event); setPainted(src); }} />}
+  </svg>;
 }
 export default memo(function SpaceMiniature({ item, paint }) {
   const { source, id, scale = 1 } = item;

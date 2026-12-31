@@ -1,0 +1,60 @@
+/* On the same dark ground as signing in (startveil.css), so that opens without a jump. */
+.welcome {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow-y: auto;
+  color-scheme: dark;
+  --interface-environment: #171717;
+  --interface-panel: #080808;
+  --interface-ink: #ebece7;
+  background: var(--interface-environment);
+  color: var(--interface-ink);
+  font-family: var(--font-interface);
+}
+.welcome::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--interface-ink) 2%, transparent);
+  mask: url('/assets/brand/sign-in-marble.svg') 50% 50% / cover no-repeat;
+  pointer-events: none;
+}
+.welcome__room {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 640px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(40px, 7vw, 112px);
+  min-height: 100%;
+  padding: 48px;
+}
+.welcome__words { display: grid; justify-items: start; }
+.welcome h1 { margin: 0; font-size: 64px; line-height: 1; }
+.welcome p { margin: 24px 0 40px; font-size: 22px; line-height: 32px; text-wrap: balance; }
+.welcome button {
+  min-height: 48px;
+  padding: 8px 28px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--interface-ink);
+  color: var(--interface-environment);
+  font: 500 16px/24px var(--font-interface);
+  cursor: pointer;
+}
+.welcome button:hover { background: #fff; }
+.welcome :is(button, a):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 4px; }
+.welcome__example { display: grid; gap: 16px; color: inherit; font-size: 14px; line-height: 20px; text-decoration: none; }
+/* A low window still shows the whole page. */
+.welcome__example img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 132px); object-fit: contain; object-position: 0 50%; }
+.welcome__example span { justify-self: start; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.welcome__example:hover span { text-decoration-thickness: 2px; }
+
+@media (max-width: 860px) {
+  .welcome__room { grid-template-columns: minmax(0, 480px); align-content: center; gap: 48px; padding: 40px 24px; }
+  .welcome h1 { font-size: 52px; }
+  .welcome p { margin: 20px 0 32px; font-size: 20px; line-height: 28px; }
+  .welcome__example img { max-height: none; }
+}

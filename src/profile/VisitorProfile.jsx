@@ -12,11 +12,13 @@ export function VisitorPortrait({ src, name = '', className }) {
   </span>;
 }
 
-export default function VisitorProfile({ model, identity, backgroundReady = true }) {
+// `notice` is a line above the card, where it is in view on every screen.
+export default function VisitorProfile({ model, identity, notice, backgroundReady = true }) {
   const identityPending = identity?.status === 'IDLE' || identity?.status === 'LOADING';
   const linked = useLinkedPersonas(model.address);
   useStartupDestinationReady(!identityPending && backgroundReady);
   return <main tabIndex={-1} data-published-focus-fallback className="visitor-profile-card" aria-labelledby="visitor-name">
+    {notice && <p className="visitor-notice">{notice}</p>}
     <div className="visitor-profile-stage">
       <ProfileCardContent model={model} identity={identity} headingId="visitor-name" />
       {linked && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} />}

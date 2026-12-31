@@ -14,7 +14,8 @@ import { createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS } f
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { readKeptMedia } from '../../library/resolveLibraryImageAsset.js';
 import { textAppearance, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
-import { isProfilePage, profilePageTextInk, withTextInk } from '../composition/profilePage.js';
+import { isProfilePage, pageTextInk, withTextInk } from '../composition/profilePage.js';
+import { canvasColor } from '../composition/scapeColors.js';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { saveTextModuleResult, prepareTextResize, duplicateTextModule } from './textSession.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
@@ -27,6 +28,8 @@ import '../editor/displayInstruments.css';
 import './text.css';
 const TextColourTools = lazy(() => import('./TextColourTools.jsx'));
 const ArticleEditor = lazy(() => import('./ArticleEditor.jsx'));
+// On a smaller box, in screen pixels, the padding handles would lie on the words.
+const PADDING_HANDLE_ROOM = 48;
 const textValue = record => record;
 const saveText = (store, scope, expected, next, options) => saveTextModuleResult(store, scope.profile, expected, next, options);
 
@@ -72,6 +75,7 @@ const TextInstance = memo(function TextInstance({ record, ink, index, store, pro
   const paintScale = view.scale * (globalThis.devicePixelRatio || 1);
   const parentFrame = cell && transformedCellWindow(savedLayout?.shapes?.find(item => item.id === cell.id)?.frame, spaceView.transforms[cell.id]);
   const textFrame = transformedCellWindow(presentation.frame, spaceView.transforms[record.id]);
+  const roomForPadding = Math.min(textFrame.width, textFrame.height) * spaceView.scale >= PADDING_HANDLE_ROOM;
   const excerpt = cell ? {
     singleLine: cell.singleLine,
     clipBounds: parentFrame && cell.clipContent !== false ? { left: parentFrame.left - textFrame.left, top: parentFrame.top - textFrame.top,
@@ -161,16 +165,16 @@ const TextInstance = memo(function TextInstance({ record, ink, index, store, pro
     text: hostTools => textControls(hostTools),
     color: colorTools(colourTarget) });
   return <div className="text-windows" hidden={suspended} data-space-module="text" data-text-id={record.id} data-text-tools-open={settings || undefined} data-in-cell={cell ? '' : undefined}
-    style={{ '--text-z': active ? 49 : 46 }} onPointerDownCapture={onActivate} onFocusCapture={event => { onActivate(); if (event.target.matches('.text-document-title')) setColourTarget('title'); }}
+    style={{ '--text-z': active ? 49 : 46 }} onPointerDownCapture={event => { if (!event.shiftKey || active) onActivate(); }} onFocusCapture={event => { onActivate(); if (event.target.matches('.text-document-title')) setColourTarget('title'); }}
     onKeyDownCapture={event => {
-      // Escape first leaves the typing; the text stays selected, and the next Escape goes back to its cell.
+      // Escape first leaves the typing; the text stays selected, and the next Escape lets go of it or goes back to its cell.
       // Captured, because the text editor swallows Escape.
-      if (!editingCell || event.key !== 'Escape' || event.nativeEvent.isComposing || !event.target.closest('[contenteditable=true]')) return;
+      if (event.key !== 'Escape' || event.nativeEvent.isComposing || !event.target.closest('[contenteditable=true]')) return;
       event.preventDefault(); event.stopPropagation();
       event.target.closest('.studio')?.focus({ preventScroll: true });
     }}>
     {presentation.open && <SpaceWindow label="Text" title={name} titleContent={<span className="editor-object-toolbar-label" title="Drag to move this text box"><GripVertical aria-hidden="true" />{cell && 'Text'}</span>} chrome="bevel" objectToolbar externalControls controlsGap={cell ? 28 : 8} minimumWidth={limits.minimumWidth} minimumHeight={limits.minimumHeight} resizableWidth viewId={record.id} active={active}
-      frameControls={store && !cell && active && !editBlocked && !failed && <TextPaddingHandles article={baseArticle}
+      frameControls={store && !cell && active && roomForPadding && !editBlocked && !failed && <TextPaddingHandles article={baseArticle}
         frame={textFrame} preview={article.appearance?.padding} onPreview={setPaddingPreview}
         onCommit={padding => changeArticle({ ...baseArticle, appearance: { ...textAppearance(baseArticle), padding } })} />}
       externalControlsHost={(!cell || editingCell) && active && !suspended && !view.presented ? canvasHost?.parentElement : null} externalControlsClassName="text-windows"
@@ -221,9 +225,10 @@ function TextInstances({ records, presentations, store, profileAddress, register
   const tools = useSharedTextTools();
   const [active, setActive] = useState(null);
   const draft = store?.getSnapshot(), { mode } = useInterfaceTheme();
-  const profilePage = isProfilePage(store?.getCompositionId?.());
+  const followsTheme = Array.isArray(draft?.cells)
+    && (isProfilePage(store.getCompositionId?.()) || !canvasColor(draft));
   const activeId = tools ? tools.activeModuleId : active;
-  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} ink={profilePage ? profilePageTextInk(draft, record, mode) : undefined} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended }}
+  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} ink={followsTheme ? pageTextInk(draft, record, mode) : undefined} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended }}
     canDuplicate={records.length < MAX_TEXT_MODULES} savedLayout={draft?.canvas} activateModule={tools ? tools.activate : setActive} toolsOpen={tools?.open} setToolsOpen={tools?.setOpen}
     initiallyOpenId={initiallyOpenId} onViewChange={onViewChange} initialPresentation={presentations?.find(p => p.id === record.id)} active={activeId === record.id} />);
 }

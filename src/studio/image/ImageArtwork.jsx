@@ -1,12 +1,14 @@
-import { artworkPreview } from '../../library/data/libraryImagePreview.js';
-import { cloneElement, memo, useEffect, useState } from 'react';
+import { artworkPreview, rememberArtworkPreview } from '../../library/data/libraryImagePreview.js';
+import { useFittingPicture } from './fittingPicture.js';
+import { cloneElement, memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNearView } from '../../artwork/useNearView.js';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { fitNativeMediaRectangle, alignContainedMediaRectangle, mediaWithDecodedShape } from '../../artwork/mediaRectangle.js';
 import { isLivePictureUrl } from '../../publication/domain/livePicture.js';
 import { assetPictureUrl, livePictures, useLivePicture } from '../../artwork/livePictures.js';
-import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
+import { isPictureSource, useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
 // Sources decoded once in this page, with their real pixel size. A copy of an
@@ -21,14 +23,29 @@ function rememberDecoded(src, size) {
   if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.keys().next().value);
 }
 
+// Loads a picture ahead, so that its artwork paints at once when it is opened.
+// A living SVG runs its own document and is left alone.
+export async function prepareArtworkPicture(asset) {
+  const address = assetPictureUrl(asset);
+  const src = isLivePictureUrl(address) ? livePictures.snapshot(address).src : address;
+  if (!src || decodedSources.has(src) || !await isPictureSource(src)) return;
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = src;
+  await image.decode();
+  rememberDecoded(src, { width: image.naturalWidth, height: image.naturalHeight });
+}
+
 // Stops loading a picture that is no longer needed. Without a source its
 // decode() would never end and would keep the page it was on in memory; with
 // another source it ends at once.
 const NO_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const dropPicture = image => { image.src = NO_PICTURE; };
 
-// A picture on the blockchain says its size with it, any other once decoded.
-const pictureShape = address => isLivePictureUrl(address) ? livePictures.snapshot(address) : decodedSources.get(address);
+// A picture on the blockchain says its size with it, any other once decoded: the
+// file itself, or the copy of it that a tile shows.
+const pictureShape = address => isLivePictureUrl(address) ? livePictures.snapshot(address)
+  : decodedSources.get(address) || decodedSources.get(artworkPreview(address)?.url);
 
 // The size an artwork is painted from: the decoded file's shape once known.
 export const paintedArtworkMedia = artwork => mediaWithDecodedShape(artwork.asset.media,
@@ -50,51 +67,24 @@ const mediaShare = (fitted, { left, top, width, height }) =>
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
   const address = assetPictureUrl(props.artwork.asset);
-  const { src, failed, live, retry } = useLivePicture(address);
+  // A picture on the blockchain is large and slow to draw: one far down the
+  // page is only read once the visitor comes near it.
+  const place = useRef(null);
+  const near = useNearView(place, isLivePictureUrl(address) && !livePictures.snapshot(address).src);
+  const { src, failed, live, retry } = useLivePicture(near ? address : null);
   const [attempt, setAttempt] = useState(0);
   // Retry only this artwork's media. Remounting its attempt also cancels type
   // detection and disposable WebP preparation, without replacing the artwork plane.
-  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} address={address} src={src} unread={failed}
+  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} place={place} near={near} address={address} src={src} unread={failed}
     onRetry={() => {
       if (live) retry();
       setAttempt(current => current === attempt ? current + 1 : current);
     }} />;
 });
 
-function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
+function ImageArtworkAttempt({ artwork, place: placeRef, near, address, src, unread, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
-  // The keyed attempt owns one source for its entire lifetime.
-  const [loadState, setLoadState] = useState(() => ({ status: decodedSources.has(src) ? 'ready' : 'loading', show: false }));
-  useEffect(() => {
-    if (pending || svg || decodedSources.has(src)) return undefined;
-    if (!src) {
-      // A picture on the blockchain that is still being read, or cannot be.
-      setLoadState({ status: unread ? 'failed' : 'loading', show: unread });
-      const slow = setTimeout(() => setLoadState(current => ({ ...current, show: true })), 180);
-      return () => clearTimeout(slow);
-    }
-    let active = true;
-    setLoadState({ status: 'loading', show: false });
-    const image = new Image(); image.decoding = 'async'; image.src = src;
-    // Loading an SVG <image> is not proof that its bitmap has been decoded.
-    // Each mounted source owns a bounded decoder and its recovery state.
-    const loading = setTimeout(() => { if (active) setLoadState({ status: 'loading', show: true }); }, 180);
-    const finish = status => {
-      if (!active) return;
-      active = false; clearTimeout(loading); clearTimeout(timeout);
-      setLoadState({ status, show: true });
-      if (status === 'failed') dropPicture(image);
-    };
-    const timeout = setTimeout(() => finish('failed'), 15000);
-    image.decode().then(() => {
-      if (!active) return;
-      rememberDecoded(src, { width: image.naturalWidth, height: image.naturalHeight });
-      finish('ready');
-    }).catch(() => finish('failed'));
-    return () => { active = false; clearTimeout(loading); clearTimeout(timeout); dropPicture(image); };
-  }, [src, pending, svg, unread]);
-  const status = loadState.status;
   const native = mediaWithDecodedShape(artwork.asset.media, pictureShape(address));
   // A living SVG that follows its viewport takes the shape of its frame, so
   // neither Fit nor Fill leaves bars or cuts it off. Where the canvas cuts the
@@ -107,11 +97,50 @@ function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible
   const place = followsFrame ? visible : rectangle;
   // Only a picture that had to wait for its source, with no preview shown
   // meanwhile, fades in; one already decoded in this page shows at once.
-  const [waited] = useState(() => !decodedSources.has(src));
+  const [waited] = useState(() => !decodedSources.has(src) && !artworkPreview(src));
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
   const { projection, fitted } = placedArtwork(artwork, media, place, crop, alignment);
   const image = projectStudioImageRenderRectangle(fitted, projection);
   const share = mediaShare(fitted, rectangle);
+  // The attempt owns one source for its entire lifetime. A tile on a phone shows
+  // a copy of it at the size it is seen.
+  const { shown, giveUp } = useFittingPicture(src, { node: placeRef, width: image.width, ownWidth: native?.width });
+  const [loadState, setLoadState] = useState(null);
+  const { status, show: showStatus } = loadState?.source === shown ? loadState
+    : { status: decodedSources.has(shown) ? 'ready' : 'loading', show: false };
+  useEffect(() => {
+    if (!near || pending || svg || src && !shown || decodedSources.has(shown)) return undefined;
+    if (!src) {
+      // A picture on the blockchain that is still being read, or cannot be.
+      setLoadState({ source: shown, status: unread ? 'failed' : 'loading', show: unread });
+      const slow = setTimeout(() => setLoadState(current => ({ ...current, show: true })), 180);
+      return () => clearTimeout(slow);
+    }
+    let active = true;
+    setLoadState({ source: shown, status: 'loading', show: false });
+    const image = new Image(); image.decoding = 'async'; image.src = shown;
+    // Loading an SVG <image> is not proof that its bitmap has been decoded.
+    // Each mounted source owns a bounded decoder and its recovery state.
+    const loading = setTimeout(() => { if (active) setLoadState({ source: shown, status: 'loading', show: true }); }, 180);
+    const finish = status => {
+      if (!active) return;
+      active = false; clearTimeout(loading); clearTimeout(timeout);
+      if (status === 'failed') dropPicture(image);
+      // Without its copy a tile shows the original.
+      if (status === 'failed' && shown !== src) giveUp();
+      else setLoadState({ source: shown, status, show: true });
+    };
+    const timeout = setTimeout(() => finish('failed'), 15000);
+    image.decode().then(() => {
+      if (!active) return;
+      const size = { width: image.naturalWidth, height: image.naturalHeight };
+      rememberDecoded(shown, size);
+      // The opened work shows the largest copy until its original is there.
+      if (shown !== src && !(artworkPreview(src)?.width >= size.width)) rememberArtworkPreview(src, shown, size.width, size.height);
+      finish('ready');
+    }).catch(() => finish('failed'));
+    return () => { active = false; clearTimeout(loading); clearTimeout(timeout); dropPicture(image); };
+  }, [src, shown, giveUp, near, pending, svg, unread]);
   // Status belongs beside the canvas button, outside transformed artwork and
   // its interaction tree. SVG retains its existing loader and retry lifecycle.
   const renderStatus = (node, state) => recoveryHost ? createPortal(recoveryMode === 'inspect'
@@ -137,13 +166,13 @@ function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible
   // The source is only given to the SVG once it is decoded. Safari does not
   // repaint an SVG <image> that finishes loading inside a composited layer,
   // so a cold load left the artwork empty until something else repainted.
-  return <><svg className="image-module__artwork" data-media-state={status} data-media-share={share}
-    data-media-arrived={waited && !preview && status === 'ready' || undefined}
+  return <><svg ref={placeRef} className="image-module__artwork" data-media-state={near ? status : 'far'} data-media-share={share}
+    data-media-arrived={waited && (!preview || preview.url === shown) && status === 'ready' || undefined}
     viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
-    <image decoding="sync" href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
+    <image decoding="sync" href={status === 'ready' ? shown : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
       preserveAspectRatio="none" transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${mirrorX ? -1 : 1} ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} />
   </svg>
-    {status !== 'ready' && loadState.show && (!preview || status === 'failed')
+    {status !== 'ready' && showStatus && (!preview || status === 'failed')
       && renderStatus(<span role="status">
         {status === 'failed' ? <>Artwork unavailable.<button type="button" className="workflow-tactile-control"
           data-space-recovery-control onClick={onRetry}>Retry artwork</button></> : 'Loading artwork…'}

@@ -7,7 +7,7 @@ const DOUBLE_MS = 280, DOUBLE_SLOP = 24;
 // Touches on the work: two quick taps look closer (`onDouble`), and on a phone
 // one tap shows the work alone, on the whole screen; the next tap returns. A
 // drag or pinch is never a tap, and neither is a press beside the work or on
-// one of its own links or buttons. Turned sideways, a phone starts alone.
+// one of its own links or buttons, or on a work in a scape, which opens. Turned sideways, a phone starts alone.
 export default function useTaps({ host, onWork, onDouble, single }) {
   const [alone, setAlone] = useState(() => matchMedia(SIDEWAYS).matches);
   const latest = useRef(null); latest.current = { onWork, onDouble, single };
@@ -19,7 +19,7 @@ export default function useTaps({ host, onWork, onDouble, single }) {
     const at = event => ({ x: event.clientX, y: event.clientY });
     const near = (a, b, slop) => Math.hypot(a.x - b.x, a.y - b.y) < slop;
     const down = event => {
-      if (event.pointerType !== 'touch' || !node.contains(event.target) || event.target.closest('a[href], button, summary, input, select, textarea')) return;
+      if (event.pointerType !== 'touch' || !node.contains(event.target) || event.target.closest('a[href], button, summary, input, select, textarea, [data-enterable]')) return;
       touches.add(event.pointerId);
       tap = touches.size === 1 && latest.current.onWork(event) ? { id: event.pointerId, point: at(event), time: event.timeStamp } : null;
     };

@@ -1,4 +1,4 @@
-import { createCompositionCollection, isCompositionCollection, assertValidCompositionCollection } from './domain/compositionCollection.js';
+import { currentCollection } from './readCompositionRecord.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
 import { assertValidWriting, MAX_ARTICLES } from '../../writing/domain/writingCollection.js';
 
@@ -14,7 +14,6 @@ function classify(stats, label, local, incoming) {
 }
 const union = (a = [], b = []) => [...new Set([...a, ...b])];
 export const assetIds = library => union(library?.curatedAssetIds, library?.folders.flatMap(folder => folder.assetIds));
-const collection = draft => isCompositionCollection(draft) ? assertValidCompositionCollection(draft) : createCompositionCollection(draft);
 
 export function visitCanvasReferences(compositions, visit) {
   const surfaces = compositions.compositions.map(({ content }) => content);
@@ -25,9 +24,9 @@ export function visitCanvasReferences(compositions, visit) {
 }
 
 function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
-  if (!incoming) return local ? collection(local) : null;
-  const source = collection(incoming);
-  const target = local && collection(local);
+  if (!incoming) return local ? currentCollection(local) : null;
+  const source = currentCollection(incoming);
+  const target = local && currentCollection(local);
   if (!target) {
     stats.new.push(...source.compositions.map(item => item.name));
     return source;
@@ -197,4 +196,35 @@ export function mergeBackup(local, incoming, copyLabel = 'imported', importKey) 
   }
   const writing = mergeWriting(local.writing, incoming.writing, stats, importKey);
   return { workspace: { library, compositions, textRecovery: contexts.size ? [...contexts] : null, writing }, stats };
+}
+
+const UNREADABLE = { compositions: 'scapes that cannot be read', writing: 'Writing that cannot be read' };
+
+function lostScapes(local, next) {
+  const held = new Map((next && currentCollection(next).compositions)?.map(item => [item.id, item]));
+  const current = currentCollection(local);
+  const lost = current.compositions.filter(item => !equivalent(held.get(item.id), item)).map(item => item.name);
+  if (lost.length || !next || equivalent(currentCollection(next).shared, current.shared)) return lost;
+  return ['your profile details'];
+}
+
+// What this device holds and the restored work does not, by name: a scape or
+// article that differs counts too, because its version here is replaced.
+export function workLostByReplacing(local, next, unreadable = []) {
+  const lost = unreadable.map(kind => UNREADABLE[kind]);
+  if (local.compositions) {
+    try { lost.push(...lostScapes(local.compositions, next.compositions)); }
+    catch { lost.push(UNREADABLE.compositions); }
+  }
+  if (local.writing) {
+    const held = new Map(next.writing?.articles.map(entry => [entry.id, entry]));
+    if (!Array.isArray(local.writing.articles)) lost.push(UNREADABLE.writing);
+    else for (const entry of local.writing.articles)
+      if (!equivalent(held.get(entry?.id), entry)) lost.push(entry?.article?.title || 'an article without a title');
+  }
+  // Pictures are looked up again; the choices are what the maker made.
+  const choices = library => library && { ...library, curatedSnapshots: null };
+  if (local.library && !equivalent(choices(local.library), choices(next.library))) lost.push('your Library');
+  if (local.textRecovery?.length && !equivalent(local.textRecovery, next.textRecovery)) lost.push('text that is not saved yet');
+  return lost;
 }

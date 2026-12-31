@@ -35,6 +35,11 @@ Use these words everywhere, in the buttons and in the code:
 
 ## Parts
 
+**Welcome** — for who never signed in on this device: one sentence that says what Inscape
+is, a picture of a real page that opens it, and Connect profile. Afterwards the front door is
+signing in itself. When the browser extension is missing, silent or fails, signing in says so
+and shows the code for the phone. A shared link shows Inscape's own picture, whoever's page it is.
+
 **Profile** — an artist's first page. The maker builds it in Studio as
 their own Profile page: a scape that starts as a grid with the profile
 tile, a card based on the LSP3 data of the Universal Profile. The card may be
@@ -60,7 +65,7 @@ card goes along and turns into the index. On the Profile page it says who the ma
 menu: an arrow back to the Profile page, and every folder as an icon with its cover, like the apps on a phone, with the one you are in marked. No text stands on it; a folder's name shows on hover.
 Icons keep their size whatever the card's. The index looks like the card on the Profile page until you give it a background of its own, which then holds in every folder. It is the same in the editor,
 in Preview and for visitors. Each door's picture is on its tile, on the index, and as the leading work in its own folder. It never goes deeper than Profile page,
-folder, work, and every folder has its own link.
+folder, work, and every folder has its own link. A folder lies on the same background as the Profile page, so it has no canvas color of its own.
 The browser's back button takes one step at a time: it closes an open work or window first, then goes back a page. In Studio every room is a page.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
@@ -74,8 +79,13 @@ a small founder mark at its bottom left, each with its own switch. In Studio the
 picture replaces it, and an empty part shows a faint line that only the maker sees. This changes the card in
 Inscape, never the Universal Profile. Typing is never blocked: what does not fit turns faint while the maker types,
 because visitors do not see it at that size.
+The card fills its cell: no work or loose text goes on it.
 Studio always lays the card out at the size the page gives it in the maker's own
 window, so the editor and the page show the same card.
+A tile that holds more works says so with small dots in its corner, on every
+screen: a swipe or a press on the dots shows the next one. An opened work is called by the
+caption its maker gave it, else by its own name. With the keyboard, Tab walks
+along the works and Enter opens one.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
@@ -110,10 +120,11 @@ it: a phone is for showing, the computer is for making.
 card for each room: Profile page, Scapes, Writing and Library. Each card has a
 drawing in tones of the theme's accent that says what the room is for; it never shows the maker's
 own works. Pointing at a card makes it rise and shows what you do there. The Studio tab always opens
-Start, and above every room stands the way back to it: "Studio / Library". Whoever starts a new scape from a plain grid is asked whether it is
-for the Profile page or a separate scape, because the two look alike.
+Start, and above every room stands the way back to it: "Studio / Library". A new scape opens at once on an empty
+canvas, without choosing a name or layout first. Templates are in the panel on the right.
 The Profile page has no room of its own on a computer: its tile on Start opens the editor. With nothing selected,
-the panel there holds what belongs to the whole page: colours, linked profiles, font and templates. With the card
+the panel there holds what belongs to the whole page: colours, font, the space between the cells, their radius, templates
+(first while the page has no works, last after that) and, closed, the linked profiles. It has no margin or outlines. With the card
 selected, it holds what the card shows, its look and its back.
 Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
@@ -138,7 +149,8 @@ assets from your library:
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile
   page and six for a scape. A template sets the layout only, never colours or
-  font; every empty cell says what belongs in it, and what is on the page moves along
+  font; every empty cell says what belongs in it, and what is on the page moves along.
+  Before you use one, it says how many works get no cell of their own
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
   so it fills the cell without a crop. Without a cell it gets the part of its
   frame that lies on the canvas. Other works keep their own proportions
@@ -161,7 +173,7 @@ profile, places it: in the middle, and the next ones beside it.
 walks along from the Profile into the Studio and shows the one thing to do
 next: fill your tiles, see it as a visitor, publish. In the editor it is one
 line in the header, so it never covers the page. Help has short answers
-to search and can point at the button it is about. Publish shows the address
+to search and can point at the button it is about. It also takes feedback: a message goes straight to the owner's inbox, with details the sender sees and may leave out. Publish shows the address
 of the page, to send to someone.
 
 **Keeper** — a living creature from the artist's work that lives in the
@@ -215,11 +227,24 @@ links, and an article beside a work.
 
 - Drafts live locally in the browser (IndexedDB), with offline backup and
   restore as a JSON file.
+- Every browser and computer has its own drafts. Each remembers which online
+  version its copy was made from. When something newer was published elsewhere,
+  Studio, Writing and Publish say so, and offer *Use the online version*: work
+  of your own then stays as a copy beside it. Publish never ticks an older or
+  unknown copy by itself, and leaves its online version as it is. An older
+  draft or a restored backup that differs from what is online is unknown:
+  the maker chooses.
 - Publishing: the scape becomes a public document on IPFS (via Pinata, only
   through our server function) and a reference in an ERC725Y key on the
   artist's Universal Profile.
 - Saved work always opens: a published page, a draft or a backup from an
   earlier release keeps working.
+- One unreadable part never closes the rest: with Writing that cannot be read,
+  Studio and Backup still open, and what is saved can be downloaded as it is.
+- Restoring a backup first says when it was made and names the work on this
+  device that Replace would remove. When everything together is more than
+  Studio holds, the drafts come back and published versions stay in the file.
+- Undo lasts until the page is reloaded, also after a visit to Studio.
 
 ## Alpha
 

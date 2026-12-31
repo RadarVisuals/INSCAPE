@@ -1,17 +1,20 @@
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { publishedCompositionCollection } from '../../publication/storage/ownerDraftReconciliation.js';
+import { forgetOnlineBasis } from '../../publication/storage/onlineBasisStorage.js';
 import { currentStudioDraft } from './domain/studioComposition.js';
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js';
 import { textRecoveries, textWindowRecovery } from '../text/textEditRecovery.js';
+import { currentCollection, withoutRetiredFields } from './readCompositionRecord.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
 import { imageResourceIdentity } from '../../library/data/resolveContentUrl.js';
+import { readWriting } from '../../writing/domain/writingCollection.js';
 import { validTextModules } from '../text/domain/article.js';
 import { compositionLinkProblems } from '../../publication/domain/compositionLinks.js';
 import { curatedSnapshot } from '../../library/curatedSnapshots.js';
 import { validateWorkspaceRows } from './workspace/validateWorkspaceRows.js';
 import { committedWorkspace, recordExport, restoreWorkspaceRows, workspaceSession } from './workspace/profileWorkspace.js';
-import { assetIds, equivalent, mergeBackup, visitCanvasReferences } from './workspaceBackupMerge.js';
+import { assetIds, equivalent, mergeBackup, visitCanvasReferences, workLostByReplacing } from './workspaceBackupMerge.js';
 import { createCompositionCollection, isCompositionCollection, assertValidCompositionCollection, projectCompositionDraft, MAX_COMPOSITIONS, COMPOSITION_COLLECTION_LIMIT } from './domain/compositionCollection.js';
 
 export const STUDIO_BACKUP_TYPE = 'inscape-private-space';
@@ -37,7 +40,7 @@ export function parseLegacyStudioBackup(source, profile) {
     || value.version !== (isCompositionCollection(value.draft) ? 2 : 1)
     || typeof value.createdAt !== 'string' || !Number.isFinite(Date.parse(value.createdAt)))
     throw new Error('This is not a supported INSCAPE Studio backup.');
-  const candidate = value.draft;
+  const candidate = withoutRetiredFields(value.draft);
   const draft = isCompositionCollection(candidate) ? assertValidCompositionCollection(candidate) : currentStudioDraft(candidate);
   if (draft.profileAddress !== normalizeProfileAddress(profile)) throw new Error('This backup belongs to a different Universal Profile.');
   return { ...value, draft: structuredClone(draft) };
@@ -63,6 +66,7 @@ export function restoreStudioBackup(store, backup, options, storage) {
   const profile = store.getProfileAddress();
   if (textRecoveries(store, profile).length || backup.draft.profileAddress !== profile) return { saved: false };
   const layoutIds = new Set(store.listCompositions?.().map(item => item.id));
+  forgetOnlineBasis(profile);
   try {
     if (!store.restoreBackup(backup.draft, options)) return { saved: false };
   } catch (error) { return { saved: false, error: error.message }; }
@@ -95,6 +99,15 @@ const encoded = workspace => Object.fromEntries(recordKinds.map(key => [key, wor
 function exactRecord(value, keys) {
   return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 }
+function brokenLink(group) {
+  const view = { profileAddress: group.profileAddress,
+    entries: group.compositions.map(item => ({ id: item.id, draft: projectCompositionDraft(group, item.id) })) };
+  for (const { content } of group.compositions) {
+    const [issue] = compositionLinkProblems(content, view);
+    if (issue) return issue;
+  }
+  return null;
+}
 function validatePortable(workspace, profile) {
   if (!exactRecord(workspace, recordKinds)) throw Error('Incomplete workspace backup.');
   validateWorkspaceRows(encoded(workspace), profile);
@@ -114,11 +127,8 @@ function validatePortable(workspace, profile) {
     if (group.profileAddress !== profile) throw Error('Backup profile mismatch.');
     const ids = new Set(group.compositions.map(item => item.id));
     for (const id of ids) recoveryContexts.add(profile + '/' + id);
-    const view = { profileAddress: profile, entries: group.compositions.map(item => ({ id: item.id, draft: projectCompositionDraft(group, item.id) })) };
-    for (const surface of group.compositions.map(item => item.content)) {
-      const [issue] = compositionLinkProblems(surface, view);
-      if (issue) throw Error('Unresolved canvas link ' + issue.id + '. ' + issue.reason);
-    }
+    const issue = brokenLink(group);
+    if (issue) throw Error('Unresolved canvas link ' + issue.id + '. ' + issue.reason);
     visitCanvasReferences(group, ref => { if (!ids.has(ref.compositionId)) throw Error('Dangling scape reference: ' + ref.compositionId); });
   }
   const contexts = new Set();
@@ -159,8 +169,7 @@ export function parseStudioBackup(source, profile) {
     || !Number.isSafeInteger(value.workspaceRevision) || value.workspaceRevision < 0
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) throw Error('Invalid workspace backup envelope.');
   if (!exactRecord(value.workspace, recordKinds)) throw Error('Incomplete workspace backup.');
-  if (value.workspace.compositions) value.workspace.compositions = isCompositionCollection(value.workspace.compositions)
-    ? assertValidCompositionCollection(value.workspace.compositions) : createCompositionCollection(value.workspace.compositions);
+  if (value.workspace.compositions) value.workspace.compositions = currentCollection(value.workspace.compositions);
   validatePortable(value.workspace, value.profileAddress);
   return value;
 }
@@ -169,8 +178,7 @@ function serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exporte
   const workspace = decoded(rows);
   workspace.textRecovery = textWindowRecovery(workspace.textRecovery, profileAddress);
   validateWorkspaceRows(encoded(workspace), profileAddress);
-  if (workspace.compositions) workspace.compositions = isCompositionCollection(workspace.compositions)
-    ? assertValidCompositionCollection(workspace.compositions) : createCompositionCollection(workspace.compositions);
+  if (workspace.compositions) workspace.compositions = currentCollection(workspace.compositions);
   if (workspace.library) {
     workspace.library = normalizeWorkspace(workspace.library, profileAddress);
     const library = workspace.library;
@@ -212,17 +220,25 @@ export async function exportWorkspaceBackup(address, requestDownload, resolvePub
     publication = { status: 'unpublished' };
   }
   const base = await committedWorkspace(profileAddress);
+  // Unreadable Writing stays on the device and out of the file, which would
+  // not open otherwise. Such a file does not count as a backup of everything.
+  const writingMissing = !readable(() => readWriting(base.rows.writing, profileAddress));
+  const rows = writingMissing ? { ...base.rows, writing: null } : base.rows;
   const exportedAt = new Date().toISOString(), workspaceRevision = base.lastCommittedWorkspaceRevision;
-  await requestDownload(serializeWorkspaceRows(profileAddress, base.rows, workspaceRevision, exportedAt, publication), publication.status);
-  await recordExport(profileAddress, workspaceRevision, exportedAt);
-  return publication.status;
+  await requestDownload(serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exportedAt, publication), publication.status);
+  if (!writingMissing) await recordExport(profileAddress, workspaceRevision, exportedAt);
+  return { status: publication.status, writingMissing };
+}
+
+function readable(read) {
+  try { read(); return true; } catch { return false; }
 }
 
 export function workspaceCounts(workspace) {
   const draft = workspace.compositions;
   return (workspace.library?.folders.length || 0) + ' folders, ' + assetIds(workspace.library).length + ' assets, '
     + (draft?.compositions?.length ?? (draft ? 1 : 0)) + ' scape drafts, '
-    + (workspace.writing?.articles.length || 0) + ' articles';
+    + (workspace.writing?.articles?.length || 0) + ' articles';
 }
 
 async function checkCapacity(rows, before) {
@@ -234,6 +250,53 @@ async function checkCapacity(rows, before) {
   if (estimate && increase > Math.max(0, estimate.quota - estimate.usage)) throw Error('Insufficient device storage for this restore.');
 }
 
+const scapesIn = compositions => compositions?.compositions?.length ?? (compositions ? 1 : 0);
+
+// The published scapes that come along with the drafts, from all of them to
+// none: Studio holds a limited number, and the drafts always go first.
+function publishedChoices(published, drafts) {
+  if (!published) return [null];
+  const held = new Set(drafts?.compositions.map(item => item.id));
+  const others = published.compositions.filter(item => !held.has(item.id));
+  const choices = [published];
+  if (others.length && others.length < published.compositions.length)
+    choices.push({ ...published, activeId: others[0].id, compositions: others });
+  return [...choices, null];
+}
+
+// What this device holds after the restore, and which published scapes had to
+// stay in the file to make it fit.
+export function restoredWorkspace({ profile, local, incoming, legacy, mode, importKey, published }) {
+  const drafts = incoming.compositions;
+  // Normalize optional metadata before comparing a public work with its local draft.
+  for (const work of published?.compositions || []) {
+    const draft = drafts?.compositions.find(item => item.id === work.id);
+    if (!draft) continue;
+    if (!work.introduction && !Object.hasOwn(draft, 'introduction')) delete work.introduction;
+    if (!work.thumbnailCrop && !Object.hasOwn(draft, 'thumbnailCrop')) delete work.thumbnailCrop;
+  }
+  let needed;
+  for (const chosen of publishedChoices(published, drafts)) {
+    const contents = chosen ? { ...incoming, compositions:
+      mergeBackup({ compositions: drafts }, { compositions: chosen }, 'published', importKey).workspace.compositions } : incoming;
+    needed ??= scapesIn(contents.compositions);
+    if (scapesIn(contents.compositions) > MAX_COMPOSITIONS) continue;
+    // A published scape can need something its neighbour no longer has as a draft.
+    if (chosen && chosen !== published && brokenLink(contents.compositions)) continue;
+    const result = mode === 'merge'
+      ? mergeBackup({ ...local, textRecovery: textWindowRecovery(local.textRecovery, profile) }, contents, 'imported', importKey)
+      : { workspace: legacy ? { ...local, compositions: contents.compositions } : contents };
+    needed = scapesIn(result.workspace.compositions);
+    if (needed > MAX_COMPOSITIONS) continue;
+    const taken = new Set(chosen?.compositions.map(item => item.id));
+    const leftOut = (published?.compositions || []).filter(item => !taken.has(item.id)
+      && !drafts?.compositions.some(draft => equivalent(draft, item))).map(item => item.name);
+    return { ...result, contents, leftOut };
+  }
+  throw Error(`This restore needs ${needed} scapes and Studio can hold ${MAX_COMPOSITIONS}. Your work has not been changed. `
+    + 'Delete scapes you no longer need, or choose Replace.');
+}
+
 export async function previewWorkspaceRestore(source, address, mode = 'replace') {
   if (!['replace','merge'].includes(mode)) throw Error('Choose Replace or Merge.');
   const profile = normalizeProfileAddress(address);
@@ -241,35 +304,25 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
   const base = await committedWorkspace(profile);
   const legacy = backup.kind !== workspaceKind;
   // A valid file can repair an unreadable Space with explicit Replace.
+  const repairable = mode !== 'replace' ? [] : legacy ? ['compositions'] : ['compositions', 'writing'];
+  const unreadable = [];
   const local = Object.fromEntries(recordKinds.map(key => {
     try { return [key, JSON.parse(base.rows[key])]; }
-    catch (error) { if (mode === 'replace' && key === 'compositions') return [key, null]; throw error; }
+    catch (error) {
+      if (!repairable.includes(key)) throw error;
+      unreadable.push(key);
+      return [key, null];
+    }
   }));
   const incoming = legacy ? { library: null, compositions: backup.draft, textRecovery: null, writing: null } : backup.workspace;
   // Stable per-file IDs keep repeated Merge operations from multiplying conflicts.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
   const importKey = Array.from(new Uint8Array(digest, 0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
   const publication = backup.publication?.document;
-  if (publication) {
-    const published = publishedCompositionCollection(publication);
-    if (published) {
-      // Normalize optional metadata before comparing a public work with its local draft.
-      for (const work of published.compositions) {
-        const draft = incoming.compositions?.compositions.find(item => item.id === work.id);
-        if (!draft) continue;
-        if (!work.introduction && !Object.hasOwn(draft, 'introduction')) delete work.introduction;
-        if (!work.thumbnailCrop && !Object.hasOwn(draft, 'thumbnailCrop')) delete work.thumbnailCrop;
-      }
-      incoming.compositions = mergeBackup(incoming, { compositions: published }, 'published', importKey).workspace.compositions;
-    }
-  }
-  let workspace, stats;
-  if (mode === 'merge') ({ workspace, stats } = mergeBackup({ ...local, textRecovery: textWindowRecovery(local.textRecovery, profile) }, incoming, 'imported', importKey));
-  else workspace = legacy ? { ...local, compositions: backup.draft } : incoming;
+  const { workspace, stats, contents, leftOut } = restoredWorkspace({
+    profile, local, incoming, legacy, mode, importKey, published: publication && publishedCompositionCollection(publication) });
   const blocked = legacy && mode === 'replace' && local.textRecovery
     ? 'Resolve pending text before replacing scapes from a legacy file, or choose Merge.' : null;
-  if (workspace.compositions?.compositions?.length > MAX_COMPOSITIONS)
-    throw Error('This restore needs ' + workspace.compositions.compositions.length + ' local scapes. Studio can hold ' + MAX_COMPOSITIONS + '. Your workspace has not been changed.');
   const rows = encoded(workspace);
   for (const key of recordKinds) if (equivalent(workspace[key], local[key]) && base.rows[key] !== null && local[key] !== null) rows[key] = base.rows[key];
   if (local.compositions && !isCompositionCollection(local.compositions) && isCompositionCollection(workspace.compositions)) {
@@ -290,22 +343,22 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
   }
   await checkCapacity(rows, base.rows);
   Object.freeze(base.rows);
-  return Object.freeze({ profile, mode, base: Object.freeze(base), rows: Object.freeze(rows), stats, legacy, blocked,
-    localCounts: workspaceCounts(local), incomingCounts: workspaceCounts(incoming), publicationStatus: backup.publication?.status || 'local-only' });
+  return Object.freeze({ profile, mode, base: Object.freeze(base), rows: Object.freeze(rows), stats, legacy, blocked, leftOut,
+    madeAt: legacy ? backup.createdAt : backup.exportedAt, lost: mode === 'replace' ? workLostByReplacing(local, workspace, unreadable) : [],
+    localCounts: workspaceCounts(local), incomingCounts: workspaceCounts(contents), publicationStatus: backup.publication?.status || 'local-only' });
 }
 
 export async function applyWorkspaceRestore(plan, isCurrent) {
   await checkCapacity(plan.rows, plan.base.rows);
   if (plan.blocked) throw Error(plan.blocked);
-  let warning;
+  forgetOnlineBasis(plan.profile);
   try { await restoreWorkspaceRows(plan.profile, plan.base, plan.rows, isCurrent, () => {
     if (plan.mode !== 'replace' || plan.rows.compositions === plan.base.rows.compositions) return;
     try {
       const restored = JSON.parse(plan.rows.compositions);
       for (const id of [undefined, 'composition:main', ...(restored?.compositions || []).map(item => item.id)])
         globalThis.localStorage.removeItem(canvasLayoutKey(plan.profile, id));
-    } catch { warning = 'Workspace restored. Some cached layouts could not be cleared.'; }
+    } catch { return 'Backup restored. Some cached layouts could not be cleared.'; }
   }); }
   catch (error) { if (error.name === 'QuotaExceededError') throw Error('Device storage is full. The current workspace is intact.'); throw error; }
-  return warning;
 }

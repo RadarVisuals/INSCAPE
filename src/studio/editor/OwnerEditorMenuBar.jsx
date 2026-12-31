@@ -4,21 +4,19 @@ import { workspaceMenu, workspaceMenuCommands } from '../../app/menus/workspaceM
 import { changeInterfaceMode, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import useUpAppBrowser from '../../wallet/useUpAppBrowser.js';
 import { withCtrl, withCtrlShift } from './editorActions.js';
-import CompositionStartTemplate, { isForProfilePage } from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import { firstStepsSlot } from '../../profile/firstSteps/firstStepsSlot.js';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
-import { LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
+import { LANDING_ID, MAX_COMPOSITIONS, nextScapeName } from '../saving/domain/compositionCollection.js';
 import { folderIds } from '../../profile/doors.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
-import { toolIsVisible } from './spaceToolDockState.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import './editorMenuBar.css';
 
 
-// The bar owns its screen boundary and name form. The document session saves
+// The bar owns its screen boundary and delete question. The document session saves
 // composition changes and guards every transition.
 export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions, onPublish, onUnpublishPage, onDisconnect,
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
@@ -29,7 +27,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const appShowsAccount = useUpAppBrowser();
   const camera = useSpaceCamera(), canvas = useCanvasArea();
   const docks = editorPreferences.tools;
-  const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
+  const inspectorShown = useSyncExternalStore(docks.subscribe, () => docks.shown('Inspector'));
   const navigatorPreference = editorPreferences.section('navigator');
   const navigatorOpen = useSyncExternalStore(navigatorPreference.subscribe, navigatorPreference.getSnapshot) === true;
   const bar = useRef(null), trigger = useRef(null), input = useRef(null);
@@ -47,8 +45,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     observer.observe(bar.current); measure();
     return () => { observer.disconnect(); setNavigationTop(0); host?.style.removeProperty('--workspace-navigation-top'); };
   }, [hidden, preserveHeaderSpace, hostRef, setNavigationTop]);
-  const [form, setForm] = useState(null), [name, setName] = useState('');
-  const [start, setStart] = useState('empty'), [place, setPlace] = useState(null);
+  const [form, setForm] = useState(null);
   const [error, setError] = useState('');
   const { items, activeId } = documentNavigation;
   // One way back. A folder is on the Profile page; for a scape opened in Studio it
@@ -61,23 +58,14 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const profilePage = activeId === LANDING_ID, inFolder = Boolean(cells?.inFolder);
   // A folder is reached from its tile on the Profile page.
   const folders = folderIds(cells?.store.readComposition(LANDING_ID)?.draft), scapes = items.filter(item => !folders.includes(item.id));
-  // On the Profile page itself a new grid can only be a scape.
-  const asksPlace = !profilePage;
-  const forProfilePage = asksPlace && isForProfilePage(start, place);
   const documentName = profilePage ? 'Profile page' : items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
   const reason = historyBlocked || (busy ? 'The preview is opening.' : camera.locked ? 'Close the work you are viewing first.' : undefined);
   useLayoutEffect(() => { if (focusOnMount) trigger.current?.focus({ preventScroll: true }); }, [focusOnMount]);
-  useLayoutEffect(() => { if (form) { input.current?.focus(); input.current?.select?.(); } }, [form]);
+  useLayoutEffect(() => { if (form) input.current?.focus(); }, [form]);
   useLayoutEffect(() => { setForm(null); setError(''); }, [hidden, activeId]);
-  const formTrigger = useRef(null);
-  const closeForm = () => { setForm(null); setError(''); (formTrigger.current || trigger.current)?.focus(); formTrigger.current = null; };
+  const closeForm = () => { setForm(null); setError(''); trigger.current?.focus(); };
   const perform = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
-  const startForm = (kind, source = trigger.current) => {
-    formTrigger.current = source;
-    setName('Scape ' + (items.length + 1));
-    setStart('empty'); setPlace(null); setForm(kind);
-  };
   const command = (id, label, run, state = {}) => ({ id, label, run, ...state });
   const check = (id, label, selected, run, state = {}) => command(id, label, run, { checkable: true, selected, ...state });
   const change = patch => onPreferencesChange(current => ({ ...current, ...patch }));
@@ -90,7 +78,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     command('fit-canvas', 'Fit canvas in view', navigation.navigatorHome, { disabled: camera.locked }),
     command('actual-size', 'Actual size · 100%', navigation.resetZoom, { disabled: camera.locked, shortcut: withCtrl('0') }),
   ];
-  const newScape = command('new', '+ New scape', source => startForm('new', source), { disabled: blocked || items.length >= MAX_COMPOSITIONS,
+  const newScape = command('new', '+ New scape', () => documentNavigation.create(nextScapeName(items.map(item => item.name))), { disabled: blocked || items.length >= MAX_COMPOSITIONS,
     reason: reason || (items.length >= MAX_COMPOSITIONS ? `You have ${MAX_COMPOSITIONS} scapes, the most there can be.` : undefined) });
   const commands = {
     Canvas: [
@@ -102,7 +90,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       ...(profilePage && onUnpublishPage ? [command('unpublish', 'Unpublish Profile page…', onUnpublishPage, { disabled: blocked })] : []),
       command('settings', profilePage ? 'Profile page settings' : inFolder ? 'Folder settings' : 'Scape settings', () => {
         cells?.openSettings();
-        docks.change({ type: 'open', tab: 'Inspector' });
+        docks.change({ type: 'open', tab: 'Inspector', focus: true });
       }, { disabled: blocked }),
       command('preview', 'Preview', () => onPreview(trigger.current), { disabled: blocked }),
     ],
@@ -120,8 +108,8 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       ...(navigation.openGroups ? [command('groups', 'Groups', navigation.openGroups, { disabled: camera.locked })] : []),
       check('drawing', 'Drawing toolbar', creationBarVisible, () => onCreationBarChange(!creationBarVisible)),
       check('Layers', 'Layers', artworkLayersOpen, onToggleLayers),
-      check('Inspector', 'Inspector', toolIsVisible(layout, 'Inspector'),
-        () => docks.change({ type: toolIsVisible(layout, 'Inspector') ? 'close' : 'open', tab: 'Inspector' })),
+      check('Inspector', 'Inspector', inspectorShown,
+        () => docks.change(inspectorShown ? { type: 'close', tab: 'Inspector' } : { type: 'open', tab: 'Inspector', focus: true })),
       check('navigator', 'Navigator', navigatorOpen, () => navigatorPreference.update(!navigatorOpen)),
     ],
   };
@@ -129,7 +117,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     onDisconnect: appShowsAccount ? undefined : onDisconnect,
     onSearch: !camera.locked && onSearchCommands,
     editorActions: onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : [] };
-  // The Actions popup searches this same menu, and the buttons beside it.
+  // The command search looks through this same menu, and the buttons beside it.
   useLayoutEffect(() => {
     commandSource.current = () => [
       ...workspaceMenuCommands(workspaceMenu(menu)),
@@ -163,17 +151,6 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
             if (perform(documentNavigation.remove)) closeForm();
           }}>Delete draft</button></div>
       </section>}
-      {form === 'new' && <form role="dialog" aria-label="New scape" className="editor-menu-form"
-        onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeForm(); } }}
-        onSubmit={event => { event.preventDefault(); if (perform(() => {
-          if (forProfilePage) documentNavigation.openProfilePage();
-          else documentNavigation.create(name.trim(), start);
-        })) closeForm(); }}>
-        <CompositionStartTemplate value={start} onChange={setStart} place={place} onPlace={asksPlace ? setPlace : undefined}
-          hasProfilePage={documentNavigation.hasProfilePage} />
-        <label>Name<input ref={input} value={name} maxLength={64} required disabled={forProfilePage} onChange={event => setName(event.target.value)} /></label>
-        <div><button type="submit">{forProfilePage ? 'Open Profile page' : 'Create scape'}</button><button type="button" onClick={closeForm}>Cancel</button></div>
-      </form>}
       {error && <p className="editor-menu-error" role="alert">{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
     </div>}
   </div>

@@ -10,7 +10,25 @@ export function readHiddenWorks(storage, profile) {
   } catch { return new Set(); }
 }
 
-export function saveHiddenWorks(storage, profile, ids) {
-  if (!profile) return;
-  try { storage?.setItem(key(profile), JSON.stringify([...ids])); } catch { /* Memory still works for this visit. */ }
+// Every list of works on screen follows the same choice.
+export function createHiddenWorks(storage) {
+  const known = new Map(), listeners = new Set();
+  const get = profile => {
+    if (!known.has(profile)) known.set(profile, readHiddenWorks(storage, profile));
+    return known.get(profile);
+  };
+  return {
+    get,
+    subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); },
+    set(profile, ids, hide) {
+      if (!profile) return;
+      const next = new Set(get(profile));
+      ids.forEach(id => hide ? next.add(id) : next.delete(id));
+      known.set(profile, next);
+      try { storage?.setItem(key(profile), JSON.stringify([...next])); } catch { /* Memory still works for this visit. */ }
+      listeners.forEach(listener => listener());
+    },
+  };
 }
+
+export const hiddenWorks = createHiddenWorks(globalThis.localStorage);

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
 import { furthestFitting, succeeds } from './furthestFitting.js';
 import { visibleCompositionInnerLines } from './compositionEditorDocument.js';
@@ -11,8 +11,8 @@ import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
 import { innerLineColor, isProfilePage } from './profilePage.js';
-import { startersFor } from './compositionStarters.js';
-import PageOwnerSettings from './PageOwnerSettings.jsx';
+import { starterOutcome, startersFor } from './compositionStarters.js';
+import { AlsoYou, PageColours } from './PageOwnerSettings.jsx';
 import StarterSketch, { StarterMark } from './StarterSketch.jsx';
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
@@ -79,11 +79,9 @@ function RangeField({ label, numberLabel, value, max, commit = false, preview, o
       title={title} preview={preview} onChange={onChange} />
   </div></FieldRow>;
 }
-// The Profile page has one format, so there is nothing to choose.
 function FormatField({ settings, change, formats }) {
   const name = format => `${format.label} ${format.ratio}`;
   const format = bentoFormatOf(settings, formats);
-  if (formats.length === 1) return <FieldRow label="Format"><span>{name(formats[0])}</span></FieldRow>;
   return <FieldRow label="Format">
     <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format"
       label="Format" value={format?.label || ''}
@@ -94,22 +92,27 @@ function FormatField({ settings, change, formats }) {
       }} />
   </FieldRow>;
 }
-function GeometryFields({ settings, change, commit = false, preview, getVersion, disabled, grid, formats }) {
-  return <>
-    <FormatField {...{ settings, change, formats }} />
-    {!grid && formats.length > 1 && <FieldRow label="Size">
-      <Field label="Width (px)" prefix="W" min={320} max={16384} commit={commit} value={settings.width} onChange={width => change({ width })} />
-      <Field label="Height (px)" prefix="H" min={320} max={16384} commit={commit} value={settings.height} onChange={height => change({ height })} />
-    </FieldRow>}
-    {grid && <><RangeField label="Between cells" numberLabel="Gap between cells (px)" title={commit ? "Space between cells. The cells refit, so 0 closes every seam." : undefined} max={256} {...{ commit, getVersion, disabled }}
-      preview={preview && (gap => preview('gap', gap))} value={settings.gap} onChange={gap => change({ gap })} />
-    <RangeField label="Margin" numberLabel="Margin around the cells (px)" title={commit ? "Space around the cells. At 0 the published page runs edge to edge." : undefined} max={256} {...{ commit, getVersion, disabled }}
-      preview={preview && (padding => preview('padding', padding))} value={settings.padding} onChange={padding => change({ padding })} /></>}
-  </>;
+// Spaces between and around the cells and their corners. `rest` is what a slider
+// needs to show its value first and save it once.
+function GapField({ settings, change, preview, ...rest }) {
+  return <RangeField label="Between cells" numberLabel="Gap between cells (px)" max={256} commit {...rest}
+    title="Space between cells. The cells refit, so 0 closes every seam."
+    preview={gap => preview('gap', gap)} value={settings.gap} onChange={gap => change({ gap })} />;
+}
+function MarginField({ settings, change, preview, ...rest }) {
+  return <RangeField label="Margin" numberLabel="Margin around the cells (px)" max={256} commit {...rest}
+    title="Space around the cells. At 0 the published page runs edge to edge."
+    preview={padding => preview('padding', padding)} value={settings.padding} onChange={padding => change({ padding })} />;
+}
+function RadiusField({ settings, change, preview, label, ...rest }) {
+  return <RangeField label={label} numberLabel="Corner radius for all cells (px)" max={160} optional commit {...rest}
+    title="Set the corner radius for all cells."
+    preview={radius => preview('radius', radius)} value={settings.radius} onChange={radius => change({ radius })} />;
 }
 
-// The scape itself: what the Inspector shows when nothing is selected. Size,
-// the grid when there is one, the page around it, and the templates.
+// The scape itself: what the Inspector shows when nothing is selected. Its
+// size, its grid, the page around it and the templates; the Profile page and its
+// folders have less to choose, for they lie on Inscape's own background.
 export default function ScapeSettings({ composition, run, applyStarter, inFolder, arrangeFolder, blocked, previewSettings, cancelPreview, light }) {
   const element = useRef(null), { store } = useEditorCells();
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
@@ -129,17 +132,23 @@ export default function ScapeSettings({ composition, run, applyStarter, inFolder
     try { change(); setError(''); } catch (failure) { setError(failure.message); }
   };
   const profilePage = isProfilePage(store.getCompositionId());
+  // A page without works begins with a template; later one is rarely needed.
+  const startsEmpty = profilePage && !composition.imageModules.length && !composition.texts.length
+    && !composition.cells.some(cell => cell.content);
+  const templates = <Templates {...{ composition, blocked, applyStarter, profilePage }} />;
   return <div ref={element} className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
-    {profilePage && <PageOwnerSettings {...{ store, save }} disabled={blocked} />}
+    {startsEmpty && templates}
+    {profilePage && <PageColours {...{ store, save }} disabled={blocked} />}
     {error && <p role="alert">{error}</p>}
     <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-    {inFolder ? <FolderLayout {...{ blocked, arrangeFolder }} /> : <Templates {...{ composition, blocked, applyStarter, profilePage }} />}
+    {inFolder ? <FolderLayout {...{ blocked, arrangeFolder }} /> : !startsEmpty && templates}
+    {profilePage && <AlsoYou store={store} disabled={blocked} />}
   </div>;
 }
 function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {
   const grid = composition.cells.length > 0;
   const { mode } = useInterfaceTheme(), settings = compositionBentoSettings(composition);
-  const { store, previewAppearance } = useEditorCells();
+  const { store, previewAppearance, onProfile } = useEditorCells();
   const [error, setError] = useState('');
   const change = update => {
     try { run('settings', [update]); setError(''); return true; }
@@ -166,14 +175,31 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
     try { previewSettings({ [key]: fitting }); } catch (failure) { cancelPreview(); setError(failure.message); }
     return fitting;
   };
+  const formats = bentoFormatsFor(store.getCompositionId());
+  const sliders = { settings, change, preview, getVersion: store.getGeneration, disabled: blocked };
+  if (onProfile) return <>
+    <fieldset disabled={blocked}><legend>Page</legend>
+      <FontField {...{ settings, change }} />
+      {formats.length > 1 && <FormatField {...{ settings, change, formats }} />}
+      {grid && <>
+        <GapField {...sliders} />
+        {formats.length > 1 && <MarginField {...sliders} />}
+        <RadiusField {...sliders} label="Radius" />
+        <EarlierLook {...{ settings, change }} margin={formats.length === 1 && settings.padding > 0} />
+      </>}
+    </fieldset>
+    {error && <p role="alert">{error}</p>}
+  </>;
   return <>
       <fieldset disabled={blocked}><legend>Size</legend>
-        <GeometryFields {...{ settings, change, preview, grid }} formats={bentoFormatsFor(store.getCompositionId())} commit getVersion={store.getGeneration} disabled={blocked} />
+        <FormatField {...{ settings, change, formats }} />
+        {grid ? <><GapField {...sliders} /><MarginField {...sliders} /></> : <FieldRow label="Size">
+          <Field label="Width (px)" prefix="W" min={320} max={16384} commit value={settings.width} onChange={width => change({ width })} />
+          <Field label="Height (px)" prefix="H" min={320} max={16384} commit value={settings.height} onChange={height => change({ height })} />
+        </FieldRow>}
       </fieldset>
       {grid && <fieldset disabled={blocked}><legend>Grid</legend>
-        <RangeField label="Cell radius" numberLabel="Corner radius for all cells (px)" max={160} optional commit value={settings.radius}
-          getVersion={store.getGeneration} disabled={blocked} preview={radius => preview('radius', radius)}
-          title="Set the corner radius for all cells." onChange={radius => change({ radius })} />
+        <RadiusField {...sliders} label="Cell radius" />
         <RangeField label="Grid radius" numberLabel="Grid corner radius (px)" max={160} commit value={settings.frameRadius}
           getVersion={store.getGeneration} disabled={blocked} preview={frameRadius => preview('frameRadius', frameRadius)}
           title="Round the outer corners of the grid, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
@@ -209,42 +235,57 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
       {error && <p role="alert">{error}</p>}
   </>;
 }
+// What a page got from settings the Profile page no longer has, or from a template:
+// it stays as it is, with one way to take it off.
+function EarlierLook({ settings, change, margin }) {
+  const { showFrame, frameRadius, innerLines } = settings;
+  const kept = [margin && 'a margin around the cells', showFrame && 'an outline', visibleCompositionInnerLines(innerLines) && 'lines between the cells',
+    frameRadius > 0 && 'round outer corners'].filter(Boolean);
+  if (!kept.length) return null;
+  const clear = () => change({ ...(margin && { padding: 0 }), showFrame: false, frameRadius: 0,
+    ...(innerLines && { innerLines: { ...innerLines, hidden: true } }) });
+  return <>
+    <p>This page has {new Intl.ListFormat('en').format(kept)}.</p>
+    <Control onClick={clear}>Remove</Control>
+  </>;
+}
+function FontField({ settings, change }) {
+  const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
+  return <FieldRow label="Font">
+    <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Heading font"
+      value={settings.font || ''} options={fonts} onChange={font => change({ font: font || null })} />
+  </FieldRow>;
+}
 // The maker's own canvas: its colour, its grain and the font of its headings.
-// The Profile page has only the font: Inscape's background and grain show there.
 function PageStyle({ settings, change, blocked }) {
   const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
-  const profilePage = isProfilePage(store.getCompositionId());
   const chosen = canvasColor(settings), color = chosen || themeCanvasColor(mode), hex = color.slice(1).toUpperCase();
   const paint = backgroundColor => ({ backgroundColor, bentoColor: null });
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
     onPreview: patch => previewAppearance(patch?.color ? paint(patch.color) : null),
     onChange: patch => { if (patch.color) change(paint(patch.color)); } };
   const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
-  const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
-    {!profilePage && <FieldRow label="Canvas color">
+    <FieldRow label="Canvas color">
       <EditorToolbarPopover label={`Canvas color ${hex}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
           <span>{hex}</span></>}>
         <strong>Canvas color</strong><CommittedColourControls {...controls} variant="inspector" />
         {chosen && <Control onClick={() => change(paint(null))}>Use theme color</Control>}
       </EditorToolbarPopover>
-    </FieldRow>}
-    {!profilePage && <FieldRow label="Texture">
+    </FieldRow>
+    <FieldRow label="Texture">
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Page texture"
         value={settings.texture?.kind || ''} options={textures}
         onChange={kind => change({ texture: kind ? { kind, strength: settings.texture?.strength ?? 0.35 } : null })} />
-    </FieldRow>}
-    {!profilePage && settings.texture && <FieldRow label="Strength">
+    </FieldRow>
+    {settings.texture && <FieldRow label="Strength">
       <input type="range" aria-label="Texture strength" min={2} max={100} defaultValue={Math.round(settings.texture.strength * 100)}
         key={settings.texture.strength} onChange={event => previewAppearance({ texture: { ...settings.texture, strength: Number(event.target.value) / 100 } })}
         onPointerUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })}
         onKeyUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })} />
     </FieldRow>}
-    <FieldRow label="Font">
-      <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Heading font"
-        value={settings.font || ''} options={fonts} onChange={font => change({ font: font || null })} />
-    </FieldRow>
+    <FontField {...{ settings, change }} />
   </fieldset>;
 }
 // A folder has one layout to go back to: its card, a large first work and the rest.
@@ -263,6 +304,10 @@ function FolderLayout({ blocked, arrangeFolder }) {
 function Templates({ composition, profilePage, blocked, applyStarter }) {
   const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
   const starters = startersFor(profilePage), starter = starters.find(item => item.id === starterId);
+  // The button to use it stands under the templates, often below the edge of the panel.
+  const use = useRef(null);
+  useLayoutEffect(() => { use.current?.scrollIntoView({ block: 'nearest' }); }, [starterId]);
+  const outcome = useMemo(() => starterId && starterOutcome(composition, starterId), [composition, starterId]);
   return <form onSubmit={event => {
     event.preventDefault();
     try { applyStarter(starter.id); setStarterId(null); setError(''); }
@@ -273,10 +318,14 @@ function Templates({ composition, profilePage, blocked, applyStarter }) {
         className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
         onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
         <StarterSketch starter={item} /><span>{item.label}</span><StarterMark starter={item} /></button>)}</div>
-      {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
-        ? 'It replaces the current layout and its cell colors; your works, texts, links and scapes move along.' : ''}</p>}
-      {error && <p role="alert">{error}</p>}
-      {starter && <Control type="submit" data-primary>Use “{starter.label}”</Control>}
+      {starter && <div ref={use} className="composition-bento-starter-use">
+        <p className="composition-bento-starter-note">{starter.description} {composition.cells.length && !outcome.reason
+          ? 'It replaces the current layout and its cell colors; your works, texts, links and scapes move along.' : ''}</p>
+        {outcome.behind > 0 && <p role="status"><strong>{outcome.behind === 1 ? '1 of them gets no cell of its own.' : `${outcome.behind} of them get no cell of their own.`}</strong> {
+          outcome.behind === 1 ? 'It ends' : 'They end'} up behind another one, on a slide visitors swipe to.</p>}
+        {(error || outcome.reason) && <p role="alert">{error || outcome.reason}</p>}
+        <Control type="submit" data-primary disabled={Boolean(outcome.reason)}>Use “{starter.label}”</Control>
+      </div>}
     </fieldset>
   </form>;
 }

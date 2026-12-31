@@ -1,10 +1,12 @@
 // src/app/App.jsx
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { WorkspaceBrand } from './menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from '../studio/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
+import Welcome from '../signIn/Welcome.jsx';
+import { isNewcomer, rememberSignIn } from '../signIn/newcomer.js';
 import { Startveil } from '../signIn/index.js';
-import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
+import { OptionalBoundary, StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
 import { PageTransition } from './navigation/pageTransition.js';
 import { publicSection } from './navigation/applicationNavigation.js';
@@ -48,8 +50,14 @@ function App() {
   const navigation = useApplicationNavigation({ restoringSession, status: authorityLifecycleStatus,
     profileAddress: verifiedOwnerProfileAddress, signedInAddress: connectedProfileAddress, ownershipVerified });
   const { destination } = navigation;
+  const onEntry = destination.kind === 'entry';
+  // Read on arrival at the entry only: signing in from there may not swap it halfway.
+  const newcomer = useMemo(() => onEntry && isNewcomer(), [onEntry]);
+  useEffect(() => { if (connectedProfileAddress) rememberSignIn(); }, [connectedProfileAddress]);
   const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone, signInFailed, landing } = useStandaloneWallet({
-    beginDisconnect: navigation.beginDisconnect, onLanding: destination.kind === 'entry' });
+    beginDisconnect: navigation.beginDisconnect, onLanding: onEntry && !newcomer });
+  const welcome = newcomer && !standaloneSignInActive && !signInFailed
+    ? <Welcome onConnect={requestStandaloneSignIn} /> : null;
   const [revealStage, setRevealStage] = useState(() => navigation.route.kind === 'home'
     && !restoringSession ? 'sealed' : 'complete');
   const viewedProfileAddress = destination.address || null;
@@ -94,7 +102,7 @@ function App() {
   const route = navigation.route;
   const section = destination.kind === 'public' ? publicSection(destination) : null;
   const surface = section ? (destination.target ? 'Composition' : section)
-    : route.curation ? 'Curation' : route.studioWriting ? 'Writing' : route.newComposition || route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
+    : route.curation ? 'Curation' : route.studioWriting ? 'Writing' : route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
   const { chrome } = navigation.transition;
@@ -163,8 +171,6 @@ function App() {
               : undefined}
             initialPublicationReview={navigation.route.reviewPublication === true && navigation.route.address === publicationAddress}
             onPublicationReviewOpened={navigation.consumePublicationReview}
-            initialNew={destination.newComposition === true}
-            onNewOpened={navigation.consumeNewComposition}
             returnLabel={navigation.studioReturnLabel}
             onOpenWriting={() => navigation.openWriting(viewedProfileAddress)}
             ownerDestinations={ownerDestinations}
@@ -217,7 +223,7 @@ function App() {
         {showStartveilSignIn ? null
             : standaloneSignInActive || signInFailed ? <ProfileSignIn failed={!standaloneSignInActive} /> : destination.kind === 'pending'
             ? <div className="mode-loading" role="status">Resolving profile...</div>
-            : destination.kind === 'entry' ? <ProfileSignIn {...landing} />
+            : destination.kind === 'entry' ? welcome || <ProfileSignIn {...landing} />
             : destination.kind === 'curation' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Curation...</div>}>
               <CurationPage key={destination.address} profileAddress={destination.address} destinations={ownerDestinations}
                 account={connectedProfile} onDisconnect={disconnectStandalone} />
@@ -244,22 +250,23 @@ function App() {
             onOpenOverview={() => navigation.openOverview(viewedProfileAddress)} /></Suspense>}
       </StartupDestinationBoundary>
       </StartupDestinationContext.Provider>
-      {ownViewedProfile && !opening && <Suspense fallback={null}>
+      {ownViewedProfile && !opening && <OptionalBoundary><Suspense fallback={null}>
         <FirstStepsGuide destination={destination} section={section} navigation={navigation}
           unpublished={publishedResolution?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE}
           ownerDestinations={ownerDestinations} onPublish={reviewPublication} />
-      </Suspense>}
-      {publicationConfirmation && publicationConfirmation.profileAddress === publicationAddress && <Suspense fallback={null}>
+      </Suspense></OptionalBoundary>}
+      {publicationConfirmation && publicationConfirmation.profileAddress === publicationAddress && <OptionalBoundary><Suspense fallback={null}>
         <PublicationConfirmation confirmation={publicationConfirmation} onClose={() => {
           setPublicationConfirmation(null);
           (interfaceRef.current?.querySelector('button[aria-label="Publish"], .visitor-tabs [aria-current="page"]') || interfaceRef.current)?.focus({ preventScroll: true });
         }} />
-      </Suspense>}
+      </Suspense></OptionalBoundary>}
       </div>
       {revealStage !== 'complete' && <Startveil
         ready={entryDestinationReady}
         portal={showStartveilSignIn}
-        landing={landing}
+        landing={{ ...landing, failed: landing.failed || signInFailed }}
+        welcome={showStartveilSignIn ? welcome : null}
         onRevealInterface={() => setRevealStage('interface')}
         onComplete={() => setRevealStage('complete')}
       />}

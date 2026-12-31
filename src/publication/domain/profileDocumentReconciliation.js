@@ -62,17 +62,17 @@ export function reconcileStudioDraftFromProfileDocument(documentInput, currentDr
   const imageModules = keepHidden(restoreImageModules(document.imageModules, currentDraftInput?.imageModules), currentDraftInput?.imageModules, document.imageModules);
   const texts = keepHidden(restoreTextModules(document.texts, currentDraftInput?.texts), currentDraftInput?.texts, document.texts);
   let canvas = document.canvas ? { ...createDefaultCanvasLayout(), ...structuredClone(document.canvas) } : null;
-  const privateTextWindows = (currentDraftInput?.canvas?.texts || []).filter(w => texts.some(t => t.id === w.id && (t.visibility === 'PRIVATE' || hidden.has(t.id))));
+  const privateTextWindows = (currentDraftInput?.canvas?.texts || []).filter(w => texts.some(t => t.id === w.id && (t.visibility === 'PRIVATE' || hidden.has(t.id) && !document.texts?.some(item => item.id === t.id))));
   if (privateTextWindows.length) {
     canvas ||= createDefaultCanvasLayout();
     canvas.texts = [...(canvas.texts || []), ...structuredClone(privateTextWindows)];
   }
-  const privateShapeWindows = (currentDraftInput?.canvas?.shapes || []).filter(w => shapes.some(shape => shape.id === w.id && (shape.visibility === 'PRIVATE' || hidden.has(shape.id))));
+  const privateShapeWindows = (currentDraftInput?.canvas?.shapes || []).filter(w => shapes.some(shape => shape.id === w.id && (shape.visibility === 'PRIVATE' || hidden.has(shape.id) && !document.shapes?.some(item => item.id === shape.id))));
   if (privateShapeWindows.length) {
     canvas ||= createDefaultCanvasLayout();
     canvas.shapes = [...(canvas.shapes || []), ...structuredClone(privateShapeWindows)];
   }
-  const privateImageWindows = (currentDraftInput?.canvas?.imageModules || []).filter(w => imageModules.some(image => image.id === w.id && (image.visibility === 'PRIVATE' || hidden.has(image.id))));
+  const privateImageWindows = (currentDraftInput?.canvas?.imageModules || []).filter(w => imageModules.some(image => image.id === w.id && (image.visibility === 'PRIVATE' || hidden.has(image.id) && !document.imageModules?.some(item => item.id === image.id))));
   if (canvas) delete canvas.companions;
   if (privateImageWindows.length) {
     canvas ||= createDefaultCanvasLayout();

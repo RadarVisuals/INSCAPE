@@ -4,7 +4,7 @@ import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
-import { withCurrentAssetFacts } from './currentAssetFacts.js';
+import { withCurrentAssetFacts, withKnownFacts } from './currentAssetFacts.js';
 import { cellScape, reachedScapes } from './compositionLinks.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 
@@ -22,7 +22,9 @@ export function resolvePublicationBaseline(resolution, profileAddress, { replace
     if (replaceInvalid) return null;
     throw new Error('Confirm replacement of the invalid publication before preparing changes.');
   }
-  throw new Error('Wait for the latest publication to be verified before preparing changes.');
+  throw new Error(resolution && !resolution.busy
+    ? 'What is online could not be read, so nothing can be published yet. Close this window and open it again to try again.'
+    : 'Wait for the latest publication to be verified before preparing changes.');
 }
 
 // A publication replaces the whole Gallery document, so it must build on the
@@ -66,26 +68,28 @@ function emptyFolders(content, candidates) {
   return candidates.filter(({ id, content: folder }) => ids.includes(id) && folder && !folder.imageModules?.some(image => image.artwork?.asset))
     .map(item => item.name);
 }
-export function compositionPublicationChanges(candidates, previous) {
+export function compositionPublicationChanges(candidates, previous, assetRecords) {
+  const comparable = value => canonical(withKnownFacts(value, assetRecords));
   const published = previous ? publishedCompositions(previous) : [];
   const folders = folderIdsOn(candidates.find(item => item.id === LANDING_ID)?.content);
   return candidates.map(({ document, error, ...entry }) => {
     const before = published.find(item => item.id === entry.id);
     return { id: entry.id, name: entry.id === LANDING_ID ? 'Profile page' : entry.name, error, first: !before, folder: folders.includes(entry.id), emptyFolders: emptyFolders(entry.content, candidates),
-      changed: Boolean(error) || canonical(before) !== canonical(entry) };
+      changed: Boolean(error) || comparable(before) !== comparable(entry) };
   });
 }
 // What Publish has ticked when it opens: work that is online and changed since,
 // and the scape whose editor the maker came from. Other new drafts go online
 // only when the maker ticks them.
-export const ticksAtOpening = (changes, cameFrom) => changes
-  .filter(item => item.changed && (!item.first || item.id === cameFrom)).map(item => item.id);
+// `held` work may be older than what is online, so it never gets a tick by itself.
+export const ticksAtOpening = (changes, cameFrom, held = {}) => changes
+  .filter(item => item.changed && !held[item.id] && (!item.first || item.id === cameFrom)).map(item => item.id);
 // Whether the profile details or the shared Keeper differ from the published
 // ones: the name, picture, aliases and the rest of the card, and the Keeper.
-export function sharedProfileChanged(candidates, previous) {
+export function sharedProfileChanged(candidates, previous, assetRecords) {
   const current = candidates.find(item => item.document)?.document;
   if (!current || !previous) return Boolean(current);
-  const shared = document => canonical([document.identityPresentation, document.companions ?? null]);
+  const shared = document => canonical(withKnownFacts([document.identityPresentation, document.companions ?? null], assetRecords));
   return shared(current) !== shared(previous);
 }
 // Published scapes keep the facts of an NFT (name, description, collection,
@@ -95,17 +99,19 @@ export function sharedProfileChanged(candidates, previous) {
 // scape, and an NFT the Library no longer holds takes the facts of its first use.
 
 // The scapes to publish with these: every scape placed on them, and on those.
-export function withPlacedScapes(candidates, ids) {
-  const content = id => candidates.find(item => item.id === id)?.content;
-  return reachedScapes(ids, content).filter(id => candidates.some(item => item.id === id));
+// A held one stays as it is online, unless it was chosen itself.
+export function withPlacedScapes(candidates, ids, held = {}) {
+  const goes = id => ids.includes(id) || !held[id];
+  const content = id => goes(id) ? candidates.find(item => item.id === id)?.content : undefined;
+  return reachedScapes(ids, content).filter(id => goes(id) && candidates.some(item => item.id === id));
 }
 
-export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, assetRecords, exportedAt = new Date() }) {
+export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, assetRecords, held, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
   if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed scape or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
     throw new Error('The selected scape is unavailable.');
-  const publishedIds = withPlacedScapes(candidates, selectedIds);
+  const publishedIds = withPlacedScapes(candidates, selectedIds, held);
   const selected = candidates.filter(item => publishedIds.includes(item.id));
   const invalid = selected.find(item => item.error);
   if (invalid) throw new Error(invalid.name + ': ' + invalid.error);

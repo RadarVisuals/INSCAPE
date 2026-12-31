@@ -7,10 +7,15 @@ import { cellIsFree, projectCompositionEditorDocument } from './compositionEdito
 
 const CELL_HOLDS_SCAPE = 'This cell shows a scape. Choose another cell, or take the scape off first.';
 
+const CARD_FILLS_CELL = 'Your card fills this cell. Choose another cell for this; on the card itself you type its own texts.';
+const PROFILE_FILLS_CELL = 'Your profile fills this cell. Choose another cell, or let this one show a work first.';
+
 // A scape fills its whole cell; a work or text dropped there would hide it.
+// So does a part of the profile, which would hide the work from the maker.
 export function assertCellTakesWorks(value, id) {
   const cell = value.cells.find(item => item.id === id);
   if (cell && cellScape(value, cell)) throw new Error(CELL_HOLDS_SCAPE);
+  if (cell?.tile) throw new Error(cell.tile === 'profile' ? CARD_FILLS_CELL : PROFILE_FILLS_CELL);
 }
 
 // Shows a whole scape in a cell. It replaces another scape there, never works.

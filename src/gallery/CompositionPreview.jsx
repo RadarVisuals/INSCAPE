@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { DarkSurroundings } from '../studio/composition/CompositionPresentation.jsx';
 import CompositionSources from './CompositionSources.jsx';
 import WorkViewer, { cameraMemoryKey } from './WorkViewer.jsx';
 import { compositionOverviewModel } from './compositionOverviewModel.js';
@@ -28,7 +29,10 @@ export default function CompositionPreview({
     <div className="visitor-publication" data-over={over || undefined}>
       {!over && <VisitorLightField />}
       <CompositionSources snapshot={snapshot} artist={artist}>
-        <WorkViewer entry={work} artist={artist} grain={grain} cameras={cameras} framing={framing} origin={origin} over={over} back={back} onClose={onClose} />
+        <DarkSurroundings.Provider value={over}>
+          <WorkViewer entry={work} artist={artist} grain={grain} cameras={cameras} framing={framing} origin={origin}
+            over={over} back={back} onClose={onClose} />
+        </DarkSurroundings.Provider>
       </CompositionSources>
     </div>
   </dialog>;

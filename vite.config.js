@@ -2,12 +2,15 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { ownerRuntimeIsolationPlugin } from './scripts/ownerRuntimeIsolation.js';
+import { waitForStylesheetsPlugin } from './scripts/waitForStylesheets.js';
 import { diagnosticsEnvironmentPlugin, productionBuildHygienePlugin } from './scripts/productionBuild.js';
 import { productionResponseSecurityHeaders } from './scripts/productionSecurityPolicy.js';
 import { excludeUnsupportedWalletConnectorsPlugin } from './scripts/unsupportedWalletConnectors.js';
 import { narrowLuksoWalletImportsPlugin } from './scripts/luksoWalletImports.js';
 import { providerArtworkCompressionPlugin } from './scripts/providerArtworkCompression.js';
+import { erc725ChainClientPlugin } from './scripts/erc725ChainClient.js';
 import { artworkDocumentHostPlugin } from './scripts/artworkDocumentHost.js';
+import { localFeedbackPlugin } from './scripts/localFeedback.js';
 import { keeperChatgptPlugin } from './scripts/keeperChatgpt/service.js';
 
 export function resolveReleaseCommit(environment = process.env) {
@@ -42,9 +45,9 @@ export default defineConfig(({ mode }) => {
   return {
     define: { __INSCAPE_RELEASE_COMMIT__: JSON.stringify(resolveReleaseCommit({ ...process.env, ...productionEnvironment })),
       __INSCAPE_VERSION__: JSON.stringify(resolveVersionLabel({ ...process.env, ...productionEnvironment })) },
-    plugins: [keeperChatgptPlugin(), artworkDocumentHostPlugin(), diagnosticsEnvironmentPlugin(),
-      react(),
-      narrowLuksoWalletImportsPlugin(), providerArtworkCompressionPlugin(), excludeUnsupportedWalletConnectorsPlugin(),
+    plugins: [keeperChatgptPlugin(), artworkDocumentHostPlugin(), localFeedbackPlugin(), diagnosticsEnvironmentPlugin(),
+      react(), waitForStylesheetsPlugin(),
+      narrowLuksoWalletImportsPlugin(), providerArtworkCompressionPlugin(), erc725ChainClientPlugin(), excludeUnsupportedWalletConnectorsPlugin(),
       ownerRuntimeIsolationPlugin(), productionBuildHygienePlugin()],
     build: { manifest: true, minify: 'terser', terserOptions: { maxWorkers: 4, compress: { passes: 2 } }, rollupOptions: {
       input: { app: 'index.html' },

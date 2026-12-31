@@ -16,6 +16,8 @@ npm install
 npm run dev        # local development server
 npm test           # fast tests
 npm run test:browser  # builds, then uses Inscape in Chrome with a pretend wallet
+                      # BROWSER=webkit or BROWSER=firefox uses another browser, once installed:
+                      # npx playwright-core install webkit firefox
 npm run build      # production build in dist/
 ```
 

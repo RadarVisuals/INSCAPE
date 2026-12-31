@@ -14,6 +14,7 @@ Set them in Netlify → Site configuration → Environment variables.
 | --- | --- |
 | `PINATA_JWT` | Pinata key with write access to files only |
 | `INSCAPE_UPLOAD_AUTH_SECRET` | 64 hex characters from 32 random bytes (`openssl rand -hex 32`) |
+| `INSCAPE_FEEDBACK_PASSWORD` | Password of the feedback inbox, at least 16 characters; it has no other lock, so let a password manager make it |
 
 **Public** (they end up in the browser code, so no secrets):
 
@@ -37,6 +38,11 @@ Set them in Netlify → Site configuration → Environment variables.
 | `INSCAPE_UPLOAD_MONTHLY_BYTES` | 128 MiB | Total upload size per month |
 | `INSCAPE_UPLOAD_PROFILES` | everyone | Which profiles may upload: their addresses, separated by commas |
 
+During the alpha, set `INSCAPE_UPLOAD_PROFILES`: the whole site shares one
+monthly allowance. Put in the full `0x…` address of every invited profile, your own included, and
+deploy again after each change. Studio tells anyone who is not on the list
+before they start. A mistyped address stops all uploads until it is corrected.
+
 If a secret is missing or invalid, the upload returns a 503 and the rest of
 the app keeps working.
 
@@ -54,6 +60,16 @@ the app keeps working.
 
 So an upload to IPFS is not yet a publication: that only happens at step 5.
 What is on IPFS is public and permanent.
+
+## Feedback
+
+**Send feedback** stores each message in Netlify Blobs (`inscape-feedback`),
+at most 500. Read and delete them at `/api/feedback/inbox` on the live site:
+the browser asks for a name (anything will do) and `INSCAPE_FEEDBACK_PASSWORD`.
+Without that variable messages are still stored, but the inbox stays closed.
+
+On localhost the same form and inbox work with password `inscape-localhost`.
+Those messages stay in memory until the server restarts.
 
 ## When something goes wrong
 

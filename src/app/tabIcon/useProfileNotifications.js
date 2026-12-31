@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { createPublicClient, http } from 'viem';
+import { http } from 'viem';
 import { lukso } from 'viem/chains';
+import { createChainReader } from '../../library/chainReader.js';
 import { LUKSO_RPC_URL } from '../../library/config.js';
 import { createNotificationWatcher } from './profileNotifications.js';
 import { alertTabIcon } from './tabIcon.js';
@@ -12,7 +13,7 @@ const CHECK_MS = 30_000;
 export default function useProfileNotifications(profile) {
   useEffect(() => {
     if (!profile) return undefined;
-    const client = createPublicClient({ chain: lukso, transport: http(LUKSO_RPC_URL, { timeout: 12_000, retryCount: 0 }) });
+    const client = createChainReader({ chain: lukso, transport: http(LUKSO_RPC_URL, { timeout: 12_000, retryCount: 0 }) });
     const check = createNotificationWatcher({ client, profile });
     let active = true;
     let timer;

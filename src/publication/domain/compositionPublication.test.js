@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from './compositionPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
 import { createTextPresentation } from './canvasLayout.js';
@@ -103,7 +103,7 @@ test('replacement consent cannot bypass pending reads, integrity failures or ano
     { errorCode: 'HASH_MISMATCH' }, { errorCode: 'RPC_POINTER_CONFLICT' }, { address: '0x' + '2'.repeat(40) }, { address: undefined }]) {
     const resolution = { ...invalid, ...change };
     assert.equal(canReplaceInvalidPublication(resolution, address), false);
-    assert.throws(() => resolvePublicationBaseline(resolution, address, { replaceInvalid: true }), /latest publication/);
+    assert.throws(() => resolvePublicationBaseline(resolution, address, { replaceInvalid: true }), /latest publication|could not be read/);
   }
   const document = publish(fixture(), ['composition:main', 'composition:second']);
   assert.deepEqual(resolvePublicationBaseline({ status: 'RESOLVED', document }, address), document);
@@ -379,6 +379,22 @@ test('an NFT published earlier with older facts takes the Library facts in every
   assert.equal(later.identityPresentation.avatar.asset.description, 'After');
 });
 
+test('facts of an NFT that the Library could not load are no change by the maker', () => {
+  const id = '42:0x01', work = description => ({ stableAssetId: id, tokenStandard: 'LSP8', description });
+  const online = description => ({ compositions: [{ id: 'composition:one', name: 'One', content: { cells: [], imageModules: [{ left: 0, artwork: { asset: work(description) } }] } }] });
+  const scape = (description, left = 0) => {
+    const [entry] = publishedCompositions(online(description));
+    entry.content.imageModules[0].left = left;
+    return entry;
+  };
+  const changed = (candidate, records) => compositionPublicationChanges([candidate], online('After'), records)[0].changed;
+  assert.equal(changed(scape('Before'), new Map()), false, 'the draft holds the facts of the day it was placed');
+  assert.equal(changed(scape('Before', 5), new Map()), true, 'moved by the maker');
+  assert.equal(changed(scape('Newest'), new Map([[id, {}]])), true, 'the Library knows newer facts');
+  const card = description => ({ identityPresentation: { avatar: { asset: work(description) } } });
+  assert.equal(sharedProfileChanged([{ document: card('Before') }], card('After'), new Map()), false);
+});
+
 test('profile details count as changed only when the card or Keeper differs', () => {
   const published = { identityPresentation: { alias: 'a', brand: { role: 'Old' } }, companions: [] };
   const same = [{ document: { ...published, exportedAt: 'later' } }];
@@ -468,4 +484,16 @@ test('the first scape made on a device without drafts keeps the published profil
   assert.ok(createScape(used, 'Second', { resolution: { status: 'ERROR' } }), 'with drafts here it also works offline');
   createScape(used, 'Third', { resolution: { status: 'RESOLVED', document: online } });
   assert.deepEqual(used.getBackupSnapshot().shared, own, 'details of this device are never replaced');
+});
+
+test('work that may be older than what is online gets no tick, and does not go along unseen', () => {
+  const changes = [{ id: 'composition:one', changed: true }, { id: 'composition:two', changed: true }];
+  assert.deepEqual(ticksAtOpening(changes, null, { 'composition:one': 'newer' }), ['composition:two']);
+  const placed = id => ({ cells: [{ content: 'link:a' }], links: [{ id: 'link:a', source: { compositionId: id } }] });
+  const candidates = [{ id: 'composition:page', content: placed('composition:folder') }, { id: 'composition:folder', content: placed('composition:deep') },
+    { id: 'composition:deep', content: {} }];
+  const held = { 'composition:folder': 'newer' };
+  assert.deepEqual(withPlacedScapes(candidates, ['composition:page']).length, 3);
+  assert.deepEqual(withPlacedScapes(candidates, ['composition:page'], held), ['composition:page']);
+  assert.deepEqual(withPlacedScapes(candidates, ['composition:page', 'composition:folder'], held).length, 3);
 });

@@ -1,4 +1,4 @@
-import { firstLivePreview, libraryPreviewCandidates } from '../data/libraryImagePreview.js';
+import { firstLivePreview, forgetFailedPreviews, libraryPreviewCandidates } from '../data/libraryImagePreview.js';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { defaultBrowserPreferences, libraryOpeningPreferences } from './browserPreferences.js';
 import {
@@ -13,7 +13,7 @@ import {
 import { browserAssetHasPreviewCandidate, browserAssetPreviewUnavailable, browserAssetSupportsPreview,
   browserPreviewCandidates } from './browserRenderableAssets.js';
 import { afterScrollPause } from './scrollIdle.js';
-import { readHiddenWorks, saveHiddenWorks } from './hiddenLibraryWorks.js';
+import { hiddenWorks } from './hiddenLibraryWorks.js';
 import useFloatingWindow from '../../ui/windows/useFloatingWindow.js';
 import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 
@@ -79,15 +79,14 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
   // work, so tiles never vanish while scrolling.
   const offlineDecisions = useRef(new Map());
   const [showOffline, setShowOffline] = useState(false);
+  // Shown again, a work whose image failed gets a new try.
+  const showHidden = useCallback(show => {
+    if (show) forgetFailedPreviews();
+    setShowOffline(show);
+  }, []);
   const owner = data.ownerContext;
-  const [hidden, setHidden] = useState(() => ({ owner, ids: readHiddenWorks(globalThis.localStorage, owner) }));
-  const hiddenIds = hidden.owner === owner ? hidden.ids : readHiddenWorks(globalThis.localStorage, owner);
-  const setWorksHidden = useCallback((ids, hide) => {
-    const next = new Set(hiddenIds);
-    ids.forEach(id => hide ? next.add(id) : next.delete(id));
-    saveHiddenWorks(globalThis.localStorage, owner, next);
-    setHidden({ owner, ids: next });
-  }, [hiddenIds, owner]);
+  const hiddenIds = useSyncExternalStore(hiddenWorks.subscribe, () => hiddenWorks.get(owner));
+  const setWorksHidden = useCallback((ids, hide) => hiddenWorks.set(owner, ids, hide), [owner]);
   const offlineIds = useMemo(() => {
     const ids = new Set();
     for (const asset of sourceAssets) if (hiddenIds.has(browserAssetId(asset))) ids.add(browserAssetId(asset));
@@ -238,7 +237,7 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     selectedAsset, selectedAssets, selectedAssetIds, selectAsset, selectForContext, clearSelection, selectAllVisible,
     selectedCategory, dialog, setDialog, filteredAssets, viewAssetCount: scopedAssets.length,
     hasActiveFilters, clearFilters, unavailableCount, markAssetReady,
-    offlineCount: offlineIds.size, showOffline, setShowOffline, markAssetUnavailable,
+    offlineCount: offlineIds.size, showOffline, setShowOffline: showHidden, markAssetUnavailable,
     isHidden: id => hiddenIds.has(id), setWorksHidden,
     isAssetRenderable, areAssetsRenderable,
     renderableAssets: assets,

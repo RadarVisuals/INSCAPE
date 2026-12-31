@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { addShape } from '../shape/shapeSession.js';
 import { addTextModule, saveTextModuleResult } from '../text/textSession.js';
+import { setCompositionCellScape } from '../composition/scapeTiles.js';
 
 const profileA = '0x1111111111111111111111111111111111111111';
 const profileB = '0x2222222222222222222222222222222222222222';
@@ -139,4 +140,18 @@ test('typing in a row is one undo step, and a pause or another change starts a n
   type(first, 'A long line without any pause at all', 500);
   store.undo();
   assert.notEqual(title(first), 'Hello', 'a long stretch never goes in one step');
+});
+
+test('Undo never brings back a tile that shows a scape deleted since', () => {
+  const { store } = setup();
+  const shown = store.createComposition('Shown');
+  store.createComposition('Page', { start: 'grid' });
+  const change = next => assert.equal(store.commitCompletedOperation(next, { expectedGeneration: store.getGeneration() }), true);
+  change(setCompositionCellScape(store.getDraft(), store.getDraft().cells[0].id, { profileAddress: profileA, compositionId: shown }));
+  const { links: _links, ...draft } = store.getDraft();
+  change({ ...draft, cells: draft.cells.map(({ content: _content, ...cell }) => cell) });
+  store.deleteCompositions([shown]);
+  assert.equal(store.undo(), false);
+  assert.equal(store.getHistory().undo, null);
+  assert.ok(store.getDraft().cells.every(cell => !cell.content));
 });

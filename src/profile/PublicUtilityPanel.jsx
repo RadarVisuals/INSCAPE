@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import EditorActivity from '../studio/editor/EditorActivity.jsx';
 import EditorSettings from '../studio/editor/EditorSettings.jsx';
+import { normalizeProfileAddress } from '../library/config.js';
 import useEditorActivity from '../studio/editor/useEditorActivity.js';
 import HelpWindow from '../app/support/HelpWindow.jsx';
 import './publicUtilityPanel.css';
@@ -9,7 +10,9 @@ const ProfileBackup = lazy(() => import('../studio/saving/ProfileBackup.jsx'));
 
 const titles = { activity: 'Activity', settings: 'Settings', backup: 'Backup', help: 'Help & feedback' };
 
-export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
+export default function PublicUtilityPanel({ panel, profileAddress: address, onClose }) {
+  // The wallet writes an address with capitals; what is saved for it has none.
+  const profileAddress = normalizeProfileAddress(address);
   const dialog = useRef(null);
   const activity = useEditorActivity({ active: panel === 'activity', profileAddress });
   useLayoutEffect(() => {

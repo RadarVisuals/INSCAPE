@@ -2,6 +2,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './app/App.jsx';
+import { StartupDestinationBoundary } from './signIn/StartupDestinationContext.jsx';
 import './app/theme/index.css';
 import './app/theme/interfaceTheme.js';
 import './ui/inscapeGrain.css';
@@ -36,6 +37,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {developmentEntrance
       ? <React.Suspense fallback={<div className="mode-loading">Opening development workspace...</div>}>{developmentEntrance}</React.Suspense>
-      : <App />}
+      : <StartupDestinationBoundary><App /></StartupDestinationBoundary>}
   </React.StrictMode>,
 );

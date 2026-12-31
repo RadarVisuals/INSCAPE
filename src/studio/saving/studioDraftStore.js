@@ -15,6 +15,7 @@ import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from
 import { normalizeProfileAddress } from '../../library/config.js';
 import { draftChanges, applyDraftChanges, draftChangeLabel } from './draftHistory.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
+import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import {
   FIRST_COMPOSITION_ID, LANDING_ID, COMPOSITION_COLLECTION_LIMIT, isCompositionCollection, createEmptyCompositionCollection, createCompositionCollection, assertValidCompositionCollection,
   projectCompositionDraft, replaceCompositionDraft, appendComposition, adoptSharedProfile, removeCompositions, assertCompositionName, assertCompositionIntroduction, assertThumbnailCrop,
@@ -96,6 +97,11 @@ function reuseUnchanged(previous, next) {
   return unchanged ? /** @type {T} */ (previous) : next;
 }
 
+// Studio opens a new store for the overview and for every visit to the editor.
+// The undo steps go along as long as the saved record is the one they belong to.
+/** @type {{raw?: string | null, histories: Map<string, History>}} */
+let kept = { histories: new Map() };
+
 const TYPING_PAUSE = 1000;
 const TYPING_LONGEST = 10_000;
 
@@ -123,7 +129,7 @@ export function createStudioDraftStore({
   /** @type {string | null | undefined} */ let acceptedRaw;
   /** @type {string | null} */ let lastCommitFailure = null;
   /** @type {Set<() => void>} */ const listeners = new Set();
-  /** @type {Map<string, History>} */ const histories = new Map();
+  /** @type {Map<string, History>} */ let histories = new Map();
   // Derived size of each session-only history entry. Invalidate only when a
   // grouped gesture replaces its changes; discarded entries are weakly held.
   /** @type {WeakMap<HistoryEntry, number>} */ const historySizes = new WeakMap();
@@ -216,6 +222,10 @@ export function createStudioDraftStore({
   }
   acceptLoaded(load(activeProfileAddress));
   hydrateCurrentProfile();
+  // Only the workspace of the browser itself: every other storage stands alone.
+  const keepsHistory = storage !== leaseStorage;
+  if (keepsHistory && acceptedRaw && kept.raw === acceptedRaw) histories = kept.histories;
+  const keepHistory = () => { if (keepsHistory) kept = { raw: acceptedRaw, histories }; };
 
   // Reject stale commands locally. The database rechecks the bytes inside the write transaction.
   const storageStillCurrent = () => {
@@ -409,6 +419,15 @@ export function createStudioDraftStore({
       const collection = withCurrentLayout();
       return persistCollection({ ...withRecovered(collection, recovered), activeId: collection.activeId });
     },
+    // Saves a change to several scapes at once. Those in `replacedIds` hold
+    // another version afterwards, so their undo steps no longer fit.
+    /** @param {(collection: CompositionCollection) => CompositionCollection} change
+     * @param {{replacedIds: string[], changeContext: boolean}} options */
+    changeScapes(change, { replacedIds, changeContext }) {
+      if (!persistCollection(change(withCurrentLayout()), { changeContext, checkEdits: true })) return false;
+      replacedIds.forEach(forgetScapeSession);
+      return true;
+    },
     /** @param {import('../../types/studio.js').CompositionId} id */
     deleteComposition(id, { fromManager = false } = {}) {
       if (!fromManager && id !== compositionId()) throw new Error('Reopen the canvas you want to delete.');
@@ -420,11 +439,7 @@ export function createStudioDraftStore({
       const next = removeCompositions(withCurrentLayout(), ids);
       const activeId = compositionId();
       if (!persistCollection(next, { changeContext: activeId !== null && ids.includes(activeId), checkEdits: true })) return false;
-      for (const id of ids) {
-        histories.delete(`${activeProfileAddress}/${id}`);
-        // Layout is only a cache; confirmed draft removal is authoritative.
-        try { storage?.removeItem?.(canvasLayoutKey(activeProfileAddress, id)); } catch { /* Never read for an absent work. */ }
-      }
+      ids.forEach(forgetScapeSession);
       return true;
     },
     /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout}} [options] */
@@ -518,6 +533,9 @@ export function createStudioDraftStore({
       notify();
       return /** @type {RecordState} */ (recordState).status !== STUDIO_RECORD_STATUS.UNAVAILABLE;
     },
+
+    // The saved drafts as they are, for a file: also when this version cannot read them.
+    readSavedDrafts: () => storage?.getItem(studioDraftKey(activeProfileAddress)) ?? null,
 
     /** @param {{expectedFingerprint?: string, profileAddress?: string}} [options] */
     resetCorruptDraft({ expectedFingerprint, profileAddress: confirmedProfileAddress } = {}) {
@@ -615,6 +633,13 @@ export function createStudioDraftStore({
     return published && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT
       ? adoptSharedProfile(collection, published) : collection;
   }
+  // The undo steps and cached layout of a scape that is gone or replaced.
+  /** @param {string} id */
+  function forgetScapeSession(id) {
+    histories.delete(`${activeProfileAddress}/${id}`);
+    // Layout is only a cache; the confirmed draft is authoritative.
+    try { storage?.removeItem?.(canvasLayoutKey(activeProfileAddress, id)); } catch { /* A stale layout is never saved work. */ }
+  }
   /** @param {CompositionCollection} collection @param {RecoveredScape[]} recovered @returns {CompositionCollection} */
   function withRecovered(collection, recovered) {
     return recovered.reduce((next, { id, name, draft, introduction, thumbnailCrop }) =>
@@ -697,6 +722,7 @@ export function createStudioDraftStore({
     recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
     generation++;
     lastCommitFailure = null;
+    keepHistory();
     acceptHistory?.();
     notify();
     return true;
@@ -775,6 +801,7 @@ export function createStudioDraftStore({
       recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
       generation += 1;
       lastCommitFailure = null;
+      keepHistory();
       acceptHistory?.();
       notify();
       return true;
@@ -785,7 +812,15 @@ export function createStudioDraftStore({
     const h = history(), entry = h[direction].at(-1);
     if (!entry || !currentDraft) return false;
     const next = applyDraftChanges(currentDraft, entry.changes, direction);
-    if (!next) return false;
+    // A step from before another change, or one that shows a scape that was
+    // deleted since: this step and the older ones no longer fit.
+    const comesBack = direction === 'redo' && entry.created?.id;
+    if (!next || isCompositionCollection(currentRecord)
+      && placedScapes(next).some(id => id !== comesBack && !storedScape(id) && !placedScapes(currentDraft).includes(id))) {
+      h[direction] = [];
+      notify();
+      return false;
+    }
     // Move history only after storage succeeds, before acceptance is announced.
     // A failed write can notify its error without exposing provisional history.
     const other = direction === 'undo' ? 'redo' : 'undo';

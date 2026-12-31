@@ -2,8 +2,7 @@ import { useState } from 'react';
 import StudioWindow from '../../studio/StudioWindow.jsx';
 import { useSmallScreen } from '../../studio/editor/StudioSmallScreen.jsx';
 import { askFirstSteps } from '../../profile/firstSteps/firstStepsState.js';
-import AlphaSupportPanel from './AlphaSupportPanel.jsx';
-import { ALPHA_SUPPORT_CODES } from './alphaSupport.js';
+import FeedbackForm from './FeedbackForm.jsx';
 import { searchHelp } from './helpAnswers.js';
 import { canPoint, pointAt } from './pointAt.js';
 import './helpWindow.css';
@@ -50,9 +49,7 @@ function Feedback({ profileAddress }) {
   return (
     <details className="help-feedback">
       <summary>Send feedback</summary>
-      <AlphaSupportPanel code={ALPHA_SUPPORT_CODES.ALPHA_SUPPORT_REQUEST} phase="HELP"
-        profileAddress={profileAddress}
-        guidance="A question, an idea or something that does not work? Add the copied details to your message: they tell us which version and browser you use." />
+      <FeedbackForm profileAddress={profileAddress} />
       <p className="studio-window-hint">Version {VERSION}</p>
     </details>
   );

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { TilePictures } from '../studio/image/fittingPicture.js';
 import { ArtworkPaused } from '../artwork/ArtworkPaused.js';
 import CompositionOverviewGrid from './CompositionOverviewGrid.jsx';
+import { DarkSurroundings } from '../studio/composition/CompositionPresentation.jsx';
 import WorkViewer from './WorkViewer.jsx';
 import { captureOverviewCanvas } from './workPlaces.js';
 import './compositionOverview.css';
@@ -42,8 +44,10 @@ export default function CompositionOverview({ items, selected, view, onViewChang
       <section className="composition-overview-main">
         <div className="composition-overview-grid-host">
           <ArtworkPaused.Provider value={viewing}>
-            <CompositionOverviewGrid items={items} selectedId={selected.id} hostRef={list}
-              cardSize={cardSize} memory={memory} onOpen={open} />
+            <TilePictures>
+              <CompositionOverviewGrid items={items} selectedId={selected.id} hostRef={list}
+                cardSize={cardSize} memory={memory} onOpen={open} />
+            </TilePictures>
           </ArtworkPaused.Provider>
         </div>
         <div className="composition-overview-content">
@@ -56,7 +60,9 @@ export default function CompositionOverview({ items, selected, view, onViewChang
         </div>
       </section>
     </div>}
-    {viewing && <WorkViewer entry={selected} items={items} onSelect={onSelect} artist={profile?.name} cameras={memory?.cameras}
-      origin={origin} over={over} onLeave={() => setGridShown(true)} onClose={close} />}
+    {viewing && <DarkSurroundings.Provider value={over}>
+      <WorkViewer entry={selected} items={items} onSelect={onSelect} artist={profile?.name} cameras={memory?.cameras}
+        origin={origin} over={over} onLeave={() => setGridShown(true)} onClose={close} />
+    </DarkSurroundings.Provider>}
   </div>;
 }

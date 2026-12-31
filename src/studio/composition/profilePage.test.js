@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { profilePageView } from './profilePage.js';
+import { profilePageView, readablePage } from './profilePage.js';
 
 const frame = { left: 0, top: 0, width: 400, height: 300 };
 const page = ({ fill = { color: '#808080', opacity: .25 }, color = '#ffffff', image = false } = {}) => ({
@@ -13,11 +13,18 @@ const page = ({ fill = { color: '#808080', opacity: .25 }, color = '#ffffff', im
   canvas: { shapes: [{ id: 'shape:cell', open: true, frame }], texts: [{ id: 'text:a', open: true, frame }],
     imageModules: image ? [{ id: 'image:a', open: true, position: { left: 0, top: 0 } }] : [] },
 });
-const ink = (options, mode) => profilePageView(page(options), mode).texts[0].article.appearance.color;
+const ink = (options, mode) => readablePage(profilePageView(page(options), mode), mode).texts[0].article.appearance.color;
 
 test('the Profile page paints no colour of its own', () => {
   const view = profilePageView(page(), 'light');
   assert.equal(view.backgroundColor, null); assert.equal(view.bentoColor, null);
+});
+
+test('plain text on a scape follows the theme only where the scape has no colour', () => {
+  const scape = { ...page(), backgroundColor: null, bentoColor: null };
+  assert.equal(readablePage(scape, 'light').texts[0].article.appearance.color, '#000000');
+  assert.equal(readablePage(scape, 'dark').texts[0].article.appearance.color, '#ffffff');
+  assert.equal(readablePage(page(), 'light').texts[0].article.appearance.color, '#ffffff', 'a chosen canvas colour');
 });
 
 test('plain text on a see-through tile follows the theme; every other text keeps its colour', () => {

@@ -3,6 +3,7 @@ import { libraryPreviewUrl } from '../library/data/libraryImagePreview.js';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import NativeComposition from '../gallery/NativeComposition.jsx';
+import { TilePictures } from '../studio/image/fittingPicture.js';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
 import { cardLayoutOf, PageDoors, pageDoors } from './doors.js';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
@@ -65,7 +66,9 @@ export default function VisitorLanding({ snapshot, entry: landing, profile = nul
     style={aspect && { '--landing-aspect': aspect }}>
     <ProfileCardModel.Provider value={profile}><PageDoors.Provider value={pages}>
       <CompositionSources key={entry.id} snapshot={snapshot} artist={profile?.profile?.displayName}>
-        <NativeComposition composition={page} interactive fit showing={door?.work?.id} />
+        <TilePictures>
+          <NativeComposition composition={page} interactive fit showing={door?.work?.id} />
+        </TilePictures>
       </CompositionSources>
     </PageDoors.Provider></ProfileCardModel.Provider>
   </main>;

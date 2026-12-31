@@ -12,7 +12,7 @@ import { cellLayerOutline, spaceLayerOutline } from './spaceLayerOutline.js';
 import './spaceLayers.css';
 import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
-
+import { orderMatters } from '../composition/editorCellGeometry.js';
 import { slideOf } from '../composition/cellSlides.js';
 import { deletionName, namedRecords } from '../composition/cellNames.js';
 import { MENU_STAYS } from '../composition/doorNeeds.js';
@@ -20,7 +20,9 @@ import { pointedWork } from '../composition/nftDetails.js';
 import LayerThumbnail, { CellThumbnail } from './LayerThumbnail.jsx';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
 
-export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, hostRef }) {
+const CELL_STAYS_SINGLE = 'A cell has its own place in the grid, so it cannot be copied. Split it to get another one. Works inside a cell can be copied.';
+
+export default function SpaceLayers({ open, hidden, historyBlocked, hostRef }) {
   const view = useSpaceView(), { store, profileAddress, layers, content } = view;
   const { bounds: areaBounds } = useCanvasArea();
   const cellContext = useEditorCells(), cells = cellContext?.cells || [];
@@ -50,6 +52,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     const ids = JSON.parse(revealKey);
     if (ids.length) setExpanded(current => ids.every(id => current.includes(id)) ? current : [...new Set([...current, ...ids])]);
   }, [revealKey, selectionKey, store]);
+  const orderable = selected.every(id => orderMatters(layers, cells, id));
   const block = layers.find(layer => typeof layer !== 'string' && layer.children.length === selected.length && layer.children.every(id => selected.includes(id)));
   const transferBlocked = Boolean(historyBlocked) || Object.keys(view.transforms).length > 0;
   const partBlock = layers.find(layer => layer.id === view.editingBlockId);
@@ -85,15 +88,15 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
       (row?.querySelector('button[aria-label^="Delete "]') || (returnFocus.current?.isConnected ? returnFocus.current : root.current))?.focus();
     });
   };
+  const refuse = (title, text) => setPending({ floating: true, refusal: { title, text } });
   // From the panel the question stands in the row. From the canvas, with the
   // panel closed, it floats above the page, so the grid stays in view.
   const requestDelete = (ids, id, cellId = cellOwners.get(ids[0]), floating = false, workId = null) => {
     returnFocus.current = document.activeElement;
-    if (cellContext?.doors && ids.some(item => cellsById.get(item)?.tile === 'profile')) return setPending({ ids, floating: true, refusal: MENU_STAYS });
+    if (cellContext?.doors && ids.some(item => cellsById.get(item)?.tile === 'profile')) return refuse('This cannot be deleted', MENU_STAYS);
     const parents = layers.filter(layer => layer.children?.includes(id) || layer.children?.includes(cellId)).map(layer => layer.id);
     const folderId = groupOwners.get(ids[0])?.id;
     setExpanded(current => [...new Set([...current, ...parents, ...[cellId, folderId].filter(Boolean)])]);
-    if (!floating) onOpen();
     const takesWorks = !workId && ids.some(item => cellsById.get(item)?.members.length);
     setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration(), floating, workId, takesWorks });
     setError('');
@@ -128,14 +131,15 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   // Ctrl + D copies the selected works just beside themselves, in the same cell.
   const duplication = useRef(null);
   duplication.current = () => {
-    if (transferBlocked || !selected.length || !store.duplicateLayers || selected.some(id => cellsById.has(id))) return;
+    if (transferBlocked || !selected.length || !store.duplicateLayers) return;
+    returnFocus.current = document.activeElement;
+    if (selected.some(id => cellsById.has(id))) return refuse('This cannot be duplicated', CELL_STAYS_SINGLE);
     try {
       const step = { x: SPACE_GRID_STEP, y: SPACE_GRID_STEP };
       view.selectLayers(store.duplicateLayers(selected, step, undefined, store.getGeneration(), view.getPresentation()));
       setError('');
     } catch (failure) {
-      onOpen();
-      setError(failure.message);
+      refuse('This cannot be duplicated', failure.message);
     }
   };
   const select = (ids, additive = false, part = null, cellId = null) => {
@@ -179,7 +183,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     return () => host.removeEventListener('keydown', key);
   }, [hostRef, hidden]);
   if (hidden) return null;
-  const floatingConfirm = pending?.refusal ? <FloatingRefusal text={pending.refusal} onClose={cancel} /> : pending?.floating && <FloatingDeleteConfirm name={pendingName(pending.ids)} work={byId.get(pending.workId)?.name}
+  const floatingConfirm = pending?.refusal ? <FloatingRefusal {...pending.refusal} onClose={cancel} /> : pending?.floating && <FloatingDeleteConfirm name={pendingName(pending.ids)} work={byId.get(pending.workId)?.name}
     onCancel={cancel} onConfirm={() => confirmDelete()} onConfirmWork={() => confirmDelete([pending.workId])} />;
   if (!open) return floatingConfirm || null;
   const toggleExpanded = id => setExpanded(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
@@ -291,12 +295,12 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
           if (event.key === 'Escape' && pending) { event.preventDefault(); event.stopPropagation(); cancel(); }
           if (event.key === 'Escape' && grouping) { event.preventDefault(); event.stopPropagation(); setGrouping(false); }
           if (event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key) && selected.length && !event.target.matches('input,select')) {
-            event.preventDefault(); event.stopPropagation(); run({ type: 'order', ids: selected, direction: event.key === 'ArrowUp' ? 'forward' : 'backward' });
+            event.preventDefault(); event.stopPropagation(); if (orderable) run({ type: 'order', ids: selected, direction: event.key === 'ArrowUp' ? 'forward' : 'backward' });
           }
         }}>
         {partBlock && <div className="space-layers-context"><span>{partBlock.name}{selected.length === 1 ? ` › ${byId.get(selected[0])?.name}` : ' › Edit group contents'}</span><button type="button" onClick={() => select(partBlock.children)}>Done</button></div>}
         <nav className="space-layers-actions" aria-label="Layer actions">
-          <ArtworkOrderControls disabled={!selected.length || Boolean(historyBlocked)} onOrder={direction => run({ type: 'order', ids: selected, direction })} />
+          <ArtworkOrderControls disabled={!selected.length || !orderable || Boolean(historyBlocked)} onOrder={direction => run({ type: 'order', ids: selected, direction })} />
           <button type="button" aria-label="Group selected layers" title="Group selected layers" disabled={selected.length < 2 || selected.some(id => layers.some(layer => layer.children?.includes(id)))} onClick={() => setGrouping(true)}><Group /></button>
           <button type="button" aria-label="Ungroup selected group" title="Ungroup; keep all artwork" disabled={!block} onClick={() => run({ type: 'ungroup', id: block.id })}><Ungroup /></button>
           <button type="button" aria-label="Focus selected layers" title="Focus selected layers" disabled={!selected.length} onClick={() => view.focusModulesRef.current?.(selected)}><Scan /></button>
@@ -345,7 +349,7 @@ function FloatingQuestion({ label, onCancel, children }) {
       onCancel();
     }}>{children}</div>, document.body);
 }
-const FloatingRefusal = ({ text, onClose }) => <FloatingQuestion label="This cannot be deleted" onCancel={onClose}>
+const FloatingRefusal = ({ title, text, onClose }) => <FloatingQuestion label={title} onCancel={onClose}>
   <span>{text}</span><button type="button" autoFocus onClick={onClose}>OK</button>
 </FloatingQuestion>;
 // With a work in view in the cell, Enter deletes that work and leaves the cell.

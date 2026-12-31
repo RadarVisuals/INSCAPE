@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readingTime } from './cameraNotes.js';
 import { DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
 
@@ -26,6 +26,8 @@ export default function useCameraTour({ host, navigation, destinations, tour }) 
     };
     next();
     const stop = event => { if (!event.target.closest?.('.composition-camera-tour')) setPlaying(false); };
+    // Enter and Space on the tour's own button already stop it there.
+    const stopAtKey = event => { if (!['Enter', ' '].includes(event.key)) setPlaying(false); else stop(event); };
     const stopAtCamera = event => {
       if (node?.contains(event.target) || event.target.closest?.(CAMERA_BUTTONS)) stop(event);
     };
@@ -33,14 +35,15 @@ export default function useCameraTour({ host, navigation, destinations, tour }) 
     onGrab.current = () => setPlaying(false);
     window.addEventListener('pointerdown', stopAtCamera, true);
     node?.addEventListener('wheel', stop, { capture: true, passive: true });
-    window.addEventListener('keydown', stop, true);
+    window.addEventListener('keydown', stopAtKey, true);
     return () => {
       clearTimeout(timer);
       onGrab.current = null;
       window.removeEventListener('pointerdown', stopAtCamera, true);
       node?.removeEventListener('wheel', stop, { capture: true });
-      window.removeEventListener('keydown', stop, true);
+      window.removeEventListener('keydown', stopAtKey, true);
     };
   }, [playing, available, host, onGrab]);
-  return { available, playing: playing && available, toggle: () => setPlaying(value => !value) };
+  const stop = useCallback(() => setPlaying(false), []);
+  return { available, stop, playing: playing && available, toggle: () => setPlaying(value => !value) };
 }
