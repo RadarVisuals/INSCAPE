@@ -112,9 +112,11 @@ alone on the whole screen, two taps look closer. The information comes up from
 the bottom, with the work above it.
 A living SVG that listens to the arrow keys gets a joystick, bottom left.
 
-The phone has one navigation: Profile, Gallery and Writing at the bottom, the
-artist's name at the top, and everything else in one menu. Studio is not in
-it: a phone is for showing, the computer is for making.
+The phone has one navigation: a pill that floats at the bottom, with the
+artist's picture, Profile, Gallery and Writing, and everything else in one menu
+or behind your own picture. It leaves while you scroll down, comes back when you
+scroll up, and never lies over an opened work. Studio is not in it: a phone is
+for showing, the computer is for making.
 
 **Studio** (owner only) — where the maker works. It has a Start page with one
 card for each room: Profile page, Scapes, Writing and Library. Each card has a

@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-// Where the rooms move to a tab bar under the thumb (see visitorProfile.css).
+// Where the header becomes a pill under the thumb (see visitorPill.css).
 export const PHONE_WIDTH = '(max-width: 700px)';
 
 // Whether a media query matches now; follows the window as it changes.

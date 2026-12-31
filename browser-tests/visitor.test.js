@@ -43,7 +43,7 @@ test('visitors see a published page, on a computer and on a phone', () => stage.
 
   const phone = await phoneVisitor();
   await phone.goto(link);
-  await phone.getByText(MAKER.name).first().waitFor();
+  await phone.getByRole('button', { name: `Profile of ${MAKER.name}` }).waitFor();
   for (const [index, work] of WORKS.entries()) {
     await phone.locator('[data-enterable="true"]').nth(index).scrollIntoViewIfNeeded();
     await seesWork(phone, work);

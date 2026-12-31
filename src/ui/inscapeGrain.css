@@ -6,7 +6,7 @@
    at 10%, the same for everyone; one grain to a screen pixel. */
 .inscape-grain,
 .work-viewer-ground, .work-information::before,
-.visitor-publication > .visitor-header::before, .visitor-header .visitor-tabs,
+.visitor-header::before,
 .visitor-popover, .strip-drawer, .visitor-header .strip-trigger, .strip-trigger::before, .visitor-grid-world__dock,
 .published-profile-status, .published-profile-status__card, .published-status-page,
 .composition-text-reader, .composition-overview, .keeper-conversation, .startveil,
@@ -26,8 +26,8 @@
   background-position: 0 0 !important; background-repeat: repeat !important; background-size: calc(128 * var(--device-pixel, 1px)) !important;
 }
 .inscape-grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-/* On a wide screen the background shows through the header. */
-@media (min-width: 701px) { .visitor-header .visitor-tabs { background-image: none !important; } }
+/* On a phone the pictures lie on the pill, which has the grain already. */
+@media (max-width: 700px) { .visitor-header .strip-trigger { background-image: none !important; } }
 /* Grain a maker laid over a tile lies over its opened work and all around it, under the drawer. */
 .work-viewer > .composition-cell-grain { z-index: 2; }
 .work-viewer:has([data-alone]) > .composition-cell-grain { position: fixed; z-index: 95; }

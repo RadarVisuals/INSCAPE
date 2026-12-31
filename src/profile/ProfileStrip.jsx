@@ -51,11 +51,13 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
   const cardName = accountStrip ? '' : profileCardName(matching);
   const name = cardName || plainName(accountStrip && account.name || official?.name || matching?.profile?.displayName) || shortAddress;
   // A card can carry any name, so the name read from LUKSO always stands here.
-  const upName = !accountStrip && !['IDLE', 'LOADING', undefined].includes(identity?.status) ? universalProfileName(address, identity.name) : null;
+  const nameKnown = !['IDLE', 'LOADING', undefined].includes(identity?.status);
+  const upName = !accountStrip && nameKnown ? universalProfileName(address, identity.name) : null;
   const links = matching ? matching.links?.filter(link => link.kind === 'AUTHORED') : identity?.links;
   const profileUrl = getOfficialProfileUrl(address);
   // Also without a card on the page, the maker's other profiles are in reach.
-  const linked = useLinkedPersonas(accountStrip ? null : address);
+  // On a phone the maker's own page has only this one picture for them.
+  const linked = useLinkedPersonas(accountStrip && !(phone && matching) ? null : address);
   const close = () => drawer.current?.hidePopover();
   const openPanel = panel => {
     close();
@@ -75,9 +77,15 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
     if (!open) return;
     const place = () => {
       const rect = trigger.current.getBoundingClientRect(), panel = drawer.current;
-      panel.style.left = Math.max(8, Math.min(accountStrip ? rect.right - panel.offsetWidth : rect.left, document.documentElement.clientWidth - panel.offsetWidth - 8)) + 'px';
-      panel.style.top = (rect.bottom + 4) + 'px';
-      panel.style.maxHeight = Math.max(40, innerHeight - rect.bottom - 16) + 'px';
+      const { clientWidth, clientHeight } = document.documentElement;
+      const left = accountStrip ? rect.right - panel.offsetWidth : rect.left;
+      panel.style.left = Math.max(8, Math.min(left, clientWidth - panel.offsetWidth - 8)) + 'px';
+      // From the pill at the bottom of a phone it opens upward.
+      const upward = rect.top > clientHeight / 2;
+      const room = upward ? rect.top : innerHeight - rect.bottom;
+      panel.style.top = upward ? 'auto' : (rect.bottom + 4) + 'px';
+      panel.style.bottom = upward ? (clientHeight - rect.top + 12) + 'px' : 'auto';
+      panel.style.maxHeight = Math.max(40, room - (upward ? 20 : 16)) + 'px';
     };
     place(); window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
@@ -115,24 +123,32 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
   return <div className="profile-strip" data-account={accountStrip || undefined}>
     <button className={'strip-trigger ' + (accountStrip ? 'strip-account' : 'visitor-breadcrumb')} ref={trigger} type="button"
       popovertarget={id} aria-expanded={open} aria-label={accountStrip ? name + ' account' : 'Profile of ' + name} title={name}>
-      {accountStrip ? <span className="visitor-account-avatar"><AccountAvatar account={account} model={matching}><UserRound size={14} /></AccountAvatar></span>
+      {accountStrip ? <span className="visitor-account-avatar">
+        <AccountAvatar account={account} model={matching}><UserRound size={14} /></AccountAvatar></span>
         : <VisitorPortrait src={inscapeAvatarUrl(matching) || official?.avatarUrl} className="visitor-avatar" />}
-      {!accountStrip && <span className="strip-name">{name}</span>}<ChevronDown size={11} aria-hidden="true" />
+      {!phone && !accountStrip && <span className="strip-name">{name}</span>}
+      {!phone && <ChevronDown size={11} aria-hidden="true" />}
     </button>
-    <section className="strip-drawer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" id={id} ref={drawer} popover="auto" aria-label={name + ' profile details'}>
+    <section className="strip-drawer studio__token-scope" id={id} ref={drawer} popover="auto"
+      data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor"
+      aria-label={name + ' profile details'}>
       {view === 'details' ? <>
-        {accountStrip && <strong>{name}</strong>}
+        {(accountStrip || phone) && <strong>{name}</strong>}
         {!appShowsAccount && <div className="strip-identity-row">
           <div>
             {upName && <><small>Universal Profile</small><span className="strip-up-name">{upName}</span></>}
             <small>UP address</small><code title={address}>{shortAddress}</code>
           </div>
-          <button type="button" onClick={copy} data-view="address" aria-label="Copy address" title="Copy address">{message === 'Address copied.' ? <Check size={15} /> : <Copy size={15} />}</button>
-          <button type="button" data-view="qr" onClick={() => change('qr')} aria-label="QR code" title="QR code"><QrCode size={16} /></button>
+          <button type="button" onClick={copy} data-view="address" aria-label="Copy address" title="Copy address">
+            {message === 'Address copied.' ? <Check size={15} /> : <Copy size={15} />}</button>
+          <button type="button" data-view="qr" onClick={() => change('qr')} aria-label="QR code" title="QR code">
+            <QrCode size={16} /></button>
         </div>}
         <div className="strip-actions">
-          {onProfile && <button type="button" onClick={() => { close(); onProfile(); }}><UserRound size={15} />{accountStrip ? 'My profile' : 'View profile'}</button>}
-          {!appShowsAccount && <a href={profileUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} />{own ? 'Universal Profile' : 'Follow on UP'}</a>}
+          {onProfile && <button type="button" onClick={() => { close(); onProfile(); }}>
+            <UserRound size={15} />{accountStrip ? 'My profile' : 'View profile'}</button>}
+          {!appShowsAccount && <a href={profileUrl} target="_blank" rel="noreferrer">
+            <ExternalLink size={15} />{own ? 'Universal Profile' : 'Follow on UP'}</a>}
           {canTip && <button type="button" data-view="tip" onClick={() => change('tip')}><Gift size={15} />Tip LYX</button>}
           {accountStrip && <>
             {onlyMenu && <button type="button" disabled={!onPanel} onClick={() => openPanel('activity')}>
@@ -154,17 +170,31 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
           {linked.personas.slice(1).map(other => <OtherProfile key={other} address={other}
             onVisit={next => { close(); linked.visit(next); }} />)}
         </nav>}
-        {links?.length > 0 && <details className="strip-links"><summary>Links</summary><nav aria-label="Official profile links">{links.map(link =>
-          <a key={link.id} href={link.url} target="_blank" rel="noreferrer">{linkLabel(link.label, link.url)}<ArrowUpRight size={12} /></a>)}</nav></details>}
+        {links?.length > 0 && <details className="strip-links">
+          <summary>Links</summary>
+          <nav aria-label="Official profile links">{links.map(link =>
+            <a key={link.id} href={link.url} target="_blank" rel="noreferrer">
+              {linkLabel(link.label, link.url)}<ArrowUpRight size={12} /></a>)}</nav>
+        </details>}
       </> : <>
-        <header><button ref={back} type="button" onClick={returnToDetails}><ArrowLeft size={14} /> Back</button><strong>{viewTitle(view, name)}</strong></header>
+        <header>
+          <button ref={back} type="button" onClick={returnToDetails}><ArrowLeft size={14} /> Back</button>
+          <strong>{viewTitle(view, name)}</strong>
+        </header>
         {view === 'studio' && <div className="strip-studio">
           <StudioOnComputer />
           <button type="button" onClick={() => { close(); onStudio(); }}>See work saved on this device</button>
         </div>}
-        {view === 'qr' ? <div className="strip-qr">{qr ? <img src={qr} alt={'QR code for ' + name + '’s UP address'} /> : <span>Loading QR…</span>}<code title={address}>{shortAddress}</code></div>
+        {view === 'qr' ? <div className="strip-qr">
+          {qr ? <img src={qr} alt={'QR code for ' + name + '’s UP address'} /> : <span>Loading QR…</span>}
+          <code title={address}>{shortAddress}</code>
+        </div>
           : view === 'address' ? <input ref={addressField} readOnly aria-label="Full UP address" value={address} />
-          : canTip && <form onSubmit={tip}>{upName && <span className="strip-up-name">{upName}</span>}<code>{address}</code><label>Amount in LYX<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label>
+          : canTip && <form onSubmit={tip}>
+            {upName && <span className="strip-up-name">{upName}</span>}
+            <code>{address}</code>
+            <label>Amount in LYX<input required inputMode="decimal" value={amount}
+              onChange={event => setAmount(event.target.value)} /></label>
             <button disabled={sending}>{sending ? 'Waiting for wallet…' : 'Review in wallet'}</button>
           </form>}
       </>}

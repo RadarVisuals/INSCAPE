@@ -69,7 +69,10 @@ html, body {
   background: var(--interface-environment);
   color: var(--interface-ink);
 }
-.destination-opening[data-visiting] { top: var(--workspace-header-height); padding: 12px 16px; font-size: 13px; }
+.destination-opening[data-bare] { top: var(--workspace-header-height); padding: 12px 16px; font-size: 13px; }
+@media (max-width: 700px) {
+  .destination-opening[data-bare] { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+}
 .destination-opening .workspace-header {
   display: flex;
   gap: 16px;
