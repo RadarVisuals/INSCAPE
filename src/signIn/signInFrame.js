@@ -2,20 +2,20 @@
 // itself, at once, and by LUKSO's sign-in modal once that has loaded and lies over
 // it with the buttons.
 export const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
-export const NO_PROFILE_YET = 'No Universal Profile yet?';
+export const NO_PROFILE_YET = "Don't have a Universal Profile yet?";
 
 const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
-const flat = colour => `linear-gradient(${colour}, ${colour})`;
-export const FRAME_LINE = ink(35);
 const GRAIN = "url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px))";
 
-// The dialog's bottom edge is the baseline of the word. The stem and the p are
-// long drawings cut off where they end, so should LUKSO's content ever outgrow the
-// frame, it grows along while the shapes keep their size. The stem stops 34px above the
-// baseline; the dot and the foot of the i are in the drawing of the word.
+// A piece of the line that goes on from the p, fading towards the bottom of the drawing.
+const tail = (from, to) => `linear-gradient(var(--interface-ink) ${773 - from}px, rgb(57 57 56 / .24) ${910 - from}px, transparent ${1083 - from}px) 78px ${from}px / 3px ${to - from}px no-repeat`;
+
+// The dialog's bottom edge is the baseline of the word. The dark panel runs from the
+// top of the screen to the bottom, behind the dialog: it
+// fades away behind the word, and below that its left edge follows the line under the p.
 export const signInFrame = (screen, dialog) => `
   ${screen} { height: 100dvh; background: var(--interface-environment); }
-  ${screen} > div { min-height: 100dvh; padding-bottom: 24px; overflow: clip; }
+  ${screen} > div { min-height: 100dvh; align-items: flex-start; padding-bottom: 24px; overflow: clip; }
   ${screen}::before,
   ${screen}::after {
     content: '';
@@ -25,7 +25,7 @@ export const signInFrame = (screen, dialog) => `
   }
   ${screen}::before {
     z-index: -1;
-    background: ${ink(2)};
+    background: ${ink(3)};
     mask: url('/assets/brand/sign-in-marble.svg') 50% 50% / cover no-repeat;
   }
   /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all, laid
@@ -35,73 +35,73 @@ export const signInFrame = (screen, dialog) => `
     background: ${GRAIN}, ${GRAIN};
   }
   ${dialog} {
+    --scale: 1;
+    zoom: var(--scale);
     position: relative;
-    isolation: isolate;
+    z-index: auto !important;
     box-sizing: border-box;
-    width: min(440px, 100%);
-    min-height: 582px;
-    padding: 132px 0 64px;
+    width: min(364px, 100%);
+    min-height: 584px;
+    margin-top: round(clamp(0px, 80.4dvh - 608px, 156px), 1px);
+    padding: 60px 0 64px;
     border-radius: 0 !important;
     box-shadow: none;
-    background:
-      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) 2px no-repeat,
-      ${flat(FRAME_LINE)} 100% 2px / 2px calc(100% - 14px) no-repeat,
-      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat !important;
+    background: none !important;
   }
+  /* A tall screen has the room for a larger drawing. */
+  @media (min-width: 700px) and (min-height: 1100px) { ${dialog} { --scale: 1.2; } }
   ${dialog}::before,
-  ${dialog}::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    background: var(--interface-ink);
-    pointer-events: none;
-  }
+  ${dialog}::after { position: absolute; z-index: -1; top: -182px; pointer-events: none; }
+  /* The panel, and left of the line under the p the ground darkening towards the
+     bottom. These greys lie so close together that a plain gradient shows bands, so
+     both pictures are dithered; below them their last grey runs on. */
   ${dialog}::before {
-    top: 0;
-    bottom: 34px;
-    width: 132px;
-    mask: url('/assets/brand/sign-in-eye-stem.svg') 0 0 / 132px 2400px no-repeat;
-  }
-  ${dialog}::after {
-    top: calc(100% - 34px);
-    width: 144px;
+    content: '';
+    left: -3000px;
+    right: 0;
+    box-sizing: border-box;
     height: 2400px;
-    mask: url('/assets/brand/sign-in-letters.svg') 0 0 / 144px 2400px no-repeat;
+    padding-right: calc(100% - 78px);
+    background:
+      linear-gradient(rgb(255 255 255 / .28) 296px, rgb(110 110 110 / 0) 1083px) 100% 0 / 1px 100% no-repeat,
+      url('/assets/brand/sign-in-panel.png') 3000px 0 / 364px 1160px no-repeat,
+      linear-gradient(rgb(0 0 0 / .71) 0 0) 3078px 1160px / 100% 100% no-repeat,
+      url('/assets/brand/sign-in-shade.png') 54px 773px / 512px 310px repeat-x,
+      linear-gradient(rgb(0 0 0 / .31) 0 0) 0 1083px / 100% 100% no-repeat;
+    background-clip: border-box, border-box, border-box, content-box, content-box;
+    image-rendering: pixelated;
   }
-`;
-
-// An element in the frame whose two halves lie under the drawing: the marble goes
-// soft up to the frame's line, fading out where that line is open, and the pupil
-// of the eye, which signInEye.js moves.
-export const signInInside = inside => `
-  ${inside}::before,
-  ${inside}::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
-  ${inside}::before {
-    inset: 3px 3px 13px 0;
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    mask: linear-gradient(to right, transparent 130px, #000 170px), linear-gradient(transparent, #000 32px calc(100% - 32px), transparent);
-  }
-  ${inside}::after {
-    top: 3.13px;
-    left: 44.6px;
-    width: 25.54px;
-    height: 25.54px;
-    border-radius: 50%;
-    background: ${ink(60)};
-    translate: var(--eye-x, 0) var(--eye-y, 0);
+  /* The word is live text (inscapeWordmark.css), without the dot of its i. The lines
+     are as wide as its stems: down to the i, with a square dot, and on from the p. */
+  ${dialog}::after {
+    content: '\u0131nscape';
+    content: '\u0131nscape' / '';
+    left: -1px;
+    box-sizing: border-box;
+    width: 130px;
+    height: 1083px;
+    padding-top: 738px;
+    background:
+      linear-gradient(rgb(110 110 110 / 0), rgb(255 255 255 / .88)) 0 0 / 3px 734px no-repeat,
+      linear-gradient(var(--interface-ink) 0 0) 0 740px / 3px 3px no-repeat,
+      ${tail(766, 782)}, ${tail(788, 791)}, ${tail(795, 1083)};
+    color: var(--interface-ink);
+    font: 430 34px/34px 'Inscape Wordmark', sans-serif;
+    letter-spacing: -.28px;
+    text-align: left;
+    text-indent: -2px;
+    white-space: nowrap;
   }
 `;
 
 // The way out for a newcomer, under the two buttons.
 export const signInLink = link => `
   :is(${link}) {
-    position: absolute; top: 380px; left: 50%; translate: -50% 0;
+    position: absolute; top: 448px; left: 50%; translate: -50% 0;
     display: inline-flex; align-items: center; min-height: 44px; margin: 0;
-    color: var(--color-text-secondary); font-size: 13px; line-height: 20px; white-space: nowrap;
-    text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+    color: var(--interface-ink); font: 400 15px/20px var(--sign-in-font); white-space: nowrap; text-decoration: none;
   }
-  :is(${link}):hover { color: var(--interface-ink); }
+  :is(${link}):hover { text-decoration: underline; text-underline-offset: 3px; }
   :is(${link}):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
   :is(${link})[hidden] { display: none; }
 `;

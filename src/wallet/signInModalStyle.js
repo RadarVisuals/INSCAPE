@@ -1,21 +1,22 @@
 // Builds LUKSO's sign-in modal into Inscape's landing drawing: marble over the
-// whole screen, the eye and the stem as the left edge of the frame, the word at
-// the stem's foot and the tail of its p running on to the bottom of the screen.
+// whole screen, a dark panel from top to bottom, the word at the foot of its left
+// line and the line under the p running on to the bottom.
 // The buttons and what they do stay LUKSO's. The sheets join each component's
 // styles before its first instance, so the package stays as it is. If a future
 // version renames an element, that part falls back to LUKSO's own look.
-import { FRAME_LINE, signInFrame, signInInside, signInLink } from '../signIn/signInFrame.js';
+import { signInFrame, signInLink } from '../signIn/signInFrame.js';
 
-// The drawing already stands there, so the modal does not fade in.
+// The drawing already stands there, so the modal does not fade in. LUKSO's backdrop
+// goes under the dialog, which has no layer of its own.
 const MODAL = `
   ${signInFrame("[data-testid='modal']", "[style*='--lukso-modal-resolved-bg']")}
   [data-testid='modal'] { animation: none; }
+  [data-testid='modal'] .absolute.inset-0 { z-index: 0 !important; }
 `;
 
 const CONTENT = `
-  ${signInInside('lukso-modal > div.p-6')}
-  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; }
-  @media (min-width: 640px) { lukso-modal > div.p-6 { padding-inline: 58px; } }
+  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; --side: 54px; padding-inline: var(--side); }
+  @media (max-width: 359px) { lukso-modal > div.p-6 { --side: 24px; } }
 `;
 
 // Close keeps to the panel's bottom right corner, with Back beside it, so
@@ -33,49 +34,42 @@ const HEADER = `
   modal-header > button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -2px; }
 `;
 
-// The cube, in LUKSO's own purple, and the buttons say enough; the title
-// is still read out.
+// The flat logo stands in for the cube and stays still. It and the buttons say
+// enough; the title is still read out.
 const START = `
-  modal-header + div { padding-top: 32px; }
-  modal-header + div > img { margin-bottom: 44px; }
+  modal-header + div { padding-top: 168px; }
+  modal-header + div > img { content: url('/assets/brand/sign-in-up.svg'); width: 45px !important; height: 42px; margin-bottom: 40px !important; animation: none !important; }
   modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sign-in-note {
-    position: absolute; top: 432px; left: 48px; right: 48px; margin: 0;
+    position: absolute; top: 492px; left: 24px; right: 24px; margin: 0;
     color: var(--color-text-secondary); font-size: 14px; line-height: 20px; text-align: center;
   }
 `;
 
-// The frame never changes size, so the code's text stands beside the drawing
-// and the code itself is just small enough for the room under it.
+// The frame never changes size, so the code is just small enough for the room
+// above the word. It lies above the grain, which makes it harder to scan.
 const QR_CODE = `
-  modal-header + div { padding-top: 36px; }
-  modal-header + div > :is(h2, .mb-4) { position: absolute; left: 150px; right: 28px; margin: 0; text-align: left; }
-  modal-header + div > h2 { top: 44px; }
-  modal-header + div > .mb-4:not(h2) { top: 78px; font-size: 14px; line-height: 20px; }
-  lukso-qr-code { zoom: .9; }
-  @media (max-width: 639px) {
-    modal-header + div { padding-top: 56px; }
-    modal-header + div > h2 { top: 28px; }
-    modal-header + div > .mb-4:not(h2) { top: 60px; }
-    lukso-qr-code { zoom: .8; }
-  }
-  @media (max-width: 359px) {
-    modal-header + div > .mb-4:not(h2) { display: none; }
-    lukso-qr-code { zoom: .7; }
-  }
+  modal-header + div { margin-inline: calc(24px - var(--side)); }
+  modal-header + div > h2 { margin-bottom: 4px; }
+  modal-header + div > .mb-4:not(h2) { font-size: 15px; line-height: 20px; }
+  lukso-qr-code { position: relative; z-index: 2001; zoom: .85; }
+  @media (max-width: 639px) { lukso-qr-code { zoom: .8; } }
+  @media (max-width: 359px) { lukso-qr-code { zoom: .7; } }
 `;
 
-// Open boxes in the frame's own line; the line lights up under the pointer.
+// Soft areas without a line or an icon; they light up under the pointer.
 const BUTTON = `
   .btn, .btn:hover:not(:disabled) {
-    min-height: 48px;
-    border: 1px solid ${FRAME_LINE};
-    border-radius: 0;
-    background: transparent;
+    height: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--interface-ink) 10%, transparent);
     box-shadow: none;
-    font-weight: 500;
+    font: 400 16px/20px var(--sign-in-font);
   }
-  .btn:hover:not(:disabled) { border-color: var(--interface-ink); }
+  .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--interface-ink) 20%, transparent); }
+  ::slotted(:is(img, lukso-icon)), :is(img, lukso-icon) { display: none; }
   .btn:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
 `;
 
