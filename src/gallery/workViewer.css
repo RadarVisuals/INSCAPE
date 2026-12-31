@@ -259,7 +259,8 @@ summary.work-information-source { cursor: pointer; }
 @media (min-width: 701px) and (min-height: 501px), (min-width: 701px) and (pointer: fine) {
   .composition-overview .work-information { position: fixed; }
   .visitor-publication:has(.composition-overview .work-viewer) > .visitor-header {
-    clip-path: inset(0 0 -100vh); transition: clip-path 260ms cubic-bezier(.4, 0, .2, 1);
+    clip-path: inset(0 0 -100vh);
+    transition: clip-path 260ms cubic-bezier(.4, 0, .2, 1), opacity var(--resting-fade, 0s) ease;
   }
   .visitor-publication:has(.composition-overview .work-information:not([data-leaving])) > .visitor-header { clip-path: inset(0 0 -100vh var(--work-panel-width)); }
   /* A word the edge would cut in two goes as a whole. */

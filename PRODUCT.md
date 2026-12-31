@@ -112,6 +112,9 @@ alone on the whole screen, two taps look closer. The information comes up from
 the bottom, with the work above it.
 A living SVG that listens to the arrow keys gets a joystick, bottom left.
 
+On a computer the top bar of Profile, Gallery and Writing fades away while the mouse is still,
+and returns as soon as it moves. In Studio and the maker's other rooms it always stays.
+
 The phone has one navigation: a pill that floats at the bottom, with the
 artist's picture, Profile, Gallery and Writing, and everything else in one menu
 or behind your own picture. It leaves while you scroll down, comes back when you

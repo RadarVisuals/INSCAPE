@@ -8,6 +8,7 @@ import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import ProfileStrip from './ProfileStrip.jsx';
 import usePillHidden from './usePillHidden.js';
+import useRestingHeader from './useRestingHeader.js';
 import './visitorProfile.css';
 import './visitorPill.css';
 
@@ -58,6 +59,8 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const header = useRef(null);
   useBrowserColour(header, phone);
   const hidden = usePillHidden(header, phone);
+  // In the maker's own rooms the bar always stays.
+  useRestingHeader(header, current !== 'Studio');
   const tabList = useRef(null);
   const hasProfile = Boolean(model);
   useLayoutEffect(() => {
