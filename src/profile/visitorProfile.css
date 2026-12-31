@@ -73,6 +73,12 @@
      its bottom edge. */
   .visitor-publication, .published-status-page { --workspace-header-height: 40px; }
   .visitor-header .visitor-tabs > button { height: var(--workspace-header-height); }
+  /* It goes away while the mouse is still (useRestingHeader). Only its opacity
+     changes: it keeps its place, and pointing at it brings it back. */
+  .visitor-header[data-resting] { opacity: 0; }
+}
+@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  .visitor-header { transition: opacity var(--resting-fade, 0s) ease; }
 }
 
 .visitor-light-field {

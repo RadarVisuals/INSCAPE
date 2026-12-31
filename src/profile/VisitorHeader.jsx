@@ -9,6 +9,7 @@ import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import ProfileStrip from './ProfileStrip.jsx';
 import { profileCardName } from './ProfileCardContent.jsx';
+import useRestingHeader from './useRestingHeader.js';
 import './visitorProfile.css';
 
 // On a phone the browser's own bars and the page behind the edges take the
@@ -65,6 +66,8 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const phone = useMediaQuery(PHONE_WIDTH);
   const header = useRef(null);
   useBrowserColour(header, phone);
+  // In the maker's own rooms the bar always stays.
+  useRestingHeader(header, current !== 'Studio');
   const tabList = useRef(null);
   const hasProfile = Boolean(model);
   useLayoutEffect(() => {
