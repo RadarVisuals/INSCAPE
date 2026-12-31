@@ -51,9 +51,10 @@ test('visitors go into a folder and through the Gallery', () => stage.play('fold
   await phone.getByRole('button', { name: /^gallery$/iu }).tap();
   await phone.getByRole('button', { name: /^all scapes$/iu }).tap();
   await seesWork(phone, blue, ON_CARD);
-  // A wide scape opens on its left edge here, so its work may be off the screen.
+  // The work lies in the middle of a wide scape: it opens there, not on its empty edge.
   await phone.getByRole('button', { name: /^open scape 2$/iu }).tap();
   await phone.getByRole('group', { name: /^canvas of scape 2$/iu }).locator('[data-enterable="true"]').waitFor();
+  await seesWork(phone, blue);
 }));
 
 test('visitors read a published article', () => stage.play('read an article', async ({ maker, phoneVisitor, world, origin }) => {
