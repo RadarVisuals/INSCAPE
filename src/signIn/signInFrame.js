@@ -1,6 +1,8 @@
 // Inscape's landing drawing, drawn twice in exactly the same place: by the landing
 // itself, at once, and by LUKSO's sign-in modal once that has loaded and lies over
 // it with the buttons.
+import { asMask } from './together.js';
+
 export const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
 export const NO_PROFILE_YET = 'No Universal Profile yet?';
 
@@ -10,7 +12,7 @@ const STEM = '/assets/brand/sign-in-eye-stem.svg';
 const LETTERS = '/assets/brand/sign-in-letters.svg';
 const GRAIN_PICTURE = '/assets/noise-samples/grain-inscape.png';
 export const SIGN_IN_FONT = '400 16px "Inscape Sora"';
-export const SIGN_IN_DRAWING = [SIGN_IN_MARBLE, STEM, LETTERS, GRAIN_PICTURE, SIGN_IN_FONT];
+export const SIGN_IN_DRAWING = [asMask(SIGN_IN_MARBLE), asMask(STEM), asMask(LETTERS), GRAIN_PICTURE, SIGN_IN_FONT];
 
 const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
 const flat = colour => `linear-gradient(${colour}, ${colour})`;

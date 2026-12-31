@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
 import { SIGN_IN_DRAWING, SIGN_IN_FONT, SIGN_IN_MARBLE } from './signInFrame.js';
-import { useTogether, whenHere } from './together.js';
+import { asMask, useTogether, whenHere } from './together.js';
 import './welcome.css';
 
 // The page a newcomer is shown, and its picture: that page as it was on 29 December 2026.
@@ -12,7 +12,7 @@ const EXAMPLE = {
 };
 
 const PICTURE = [EXAMPLE.picture];
-const PAGE = [SIGN_IN_FONT, '600 64px "Inscape Wordmark"', SIGN_IN_MARBLE, EXAMPLE.picture];
+const PAGE = [SIGN_IN_FONT, '600 64px "Inscape Wordmark"', asMask(SIGN_IN_MARBLE), EXAMPLE.picture];
 
 // What Inscape is, for who has never signed in here: one sentence, one example
 // and the way in. Signing in itself is ProfileSignIn.
@@ -31,7 +31,7 @@ export default function Welcome({ onConnect, busy = false }) {
           onClick={busy ? undefined : onConnect}>{busy ? 'One moment…' : 'Connect profile'}</button>
       </div>
       <a className="welcome__example" href={EXAMPLE.href}>
-        <img src={EXAMPLE.picture} width="1200" height="1078" alt="" crossOrigin="anonymous" decoding="sync"
+        <img src={EXAMPLE.picture} width="1200" height="1078" alt="" decoding="sync"
           data-shown={pictured || undefined} />
         <span>See the page of {EXAMPLE.name}</span>
       </a>

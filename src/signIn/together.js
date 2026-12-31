@@ -4,22 +4,28 @@ import { useEffect, useState } from 'react';
 export const MOST_MS = 1500;
 
 const FONT = /^\d+ \d+px /u;
+const MASK = 'mask ';
 const coming = new Map();
 const here = new Set();
 // Kept, so that the browser does not have to fetch or decode them again.
 const pictures = [];
 
-// Asked for as a stylesheet asks for a mask, so that both share one download.
-function fetchPicture(src) {
+// A stylesheet asks for a mask in another way than for other pictures. Asked for in
+// the same way here, both share one download.
+export const asMask = src => `${MASK}${src}`;
+
+function fetchPicture(part) {
   const picture = new Image();
-  picture.crossOrigin = 'anonymous';
-  picture.src = src;
+  const mask = part.startsWith(MASK);
+  if (mask) picture.crossOrigin = 'anonymous';
+  picture.src = mask ? part.slice(MASK.length) : part;
   pictures.push(picture);
   return picture.decode();
 }
 
-// A part is a picture's address, or a font as `400 16px "Name"`. One that does not
-// come counts as arrived: a screen never waits for something that is not there.
+// A part is a picture's address, asMask(address) for a mask, or a font as
+// `400 16px "Name"`. One that does not come counts as arrived: a screen never waits
+// for something that is not there.
 export function whenHere(parts, { load = part => (FONT.test(part) ? document.fonts.load(part) : fetchPicture(part)) } = {}) {
   return Promise.all(parts.map(part => {
     if (!coming.has(part)) {
