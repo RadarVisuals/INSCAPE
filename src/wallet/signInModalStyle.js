@@ -6,10 +6,15 @@
 // version renames an element, that part falls back to LUKSO's own look.
 import { FRAME_LINE, signInFrame, signInInside, signInLink } from '../signIn/signInFrame.js';
 
-// The drawing already stands there, so the modal does not fade in.
+// The modal shows itself in one go, once all of it is there (signInModalArrival.js).
 const MODAL = `
   ${signInFrame("[data-testid='modal']", "[style*='--lukso-modal-resolved-bg']")}
   [data-testid='modal'] { animation: none; }
+  /* LUKSO dims and blurs the page behind, which would show before the modal does. */
+  :host {
+    background: none !important; backdrop-filter: none !important;
+    opacity: var(--sign-in-shown, 1); transition: opacity 200ms ease-out;
+  }
 `;
 
 const CONTENT = `

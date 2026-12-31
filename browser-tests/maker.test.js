@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { seesWork } from './sight.js';
 import { openStage } from './stage.js';
@@ -59,10 +58,7 @@ test('a backup brings the page back on another computer', () => stage.play('back
   await pageIsWhole(second);
 }));
 
-// This warning comes with pull request 136. Once that is in main, the condition can go.
-const WARNS = existsSync(new URL('../src/studio/NewerOnline.jsx', import.meta.url));
-
-test('an older copy says that there is a newer page online', { skip: !WARNS }, () => stage.play('newer online', async ({ maker, origin, world }) => {
+test('an older copy says that there is a newer page online', () => stage.play('newer online', async ({ maker, origin, world }) => {
   const first = await maker('first computer');
   await first.goto(origin);
   await signIn(first);

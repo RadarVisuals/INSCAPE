@@ -5,19 +5,20 @@ import { HeaderThemeButton, WorkspaceBrand } from '../app/menus/WorkspaceHeader.
 import { profileTabs } from '../app/menus/workspaceMenu.js';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
-import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import ProfileStrip from './ProfileStrip.jsx';
-import { profileCardName } from './ProfileCardContent.jsx';
+import usePillHidden from './usePillHidden.js';
+import useRestingHeader from './useRestingHeader.js';
 import './visitorProfile.css';
+import './visitorPill.css';
 
 // On a phone the browser's own bars and the page behind the edges take the
-// colour of the top bar, so no lighter seam shows around it.
+// colour of the page, so no lighter seam shows around it.
 function useBrowserColour(header, active) {
   const { mode, colours } = useInterfaceTheme();
   useLayoutEffect(() => {
     if (!active || !header.current) return undefined;
-    const colour = getComputedStyle(header.current, '::before').backgroundColor;
+    const colour = getComputedStyle(header.current.parentElement).backgroundColor;
     const meta = document.querySelector('meta[name="theme-color"]');
     const surfaces = [document.documentElement, document.body];
     const before = meta?.content;
@@ -28,14 +29,6 @@ function useBrowserColour(header, active) {
       for (const surface of surfaces) surface.style.removeProperty('background-color');
     };
   }, [header, active, mode, colours]);
-}
-
-// On a phone the top bar names whose page this is.
-function PageName({ model }) {
-  const cardName = profileCardName(model);
-  const identity = useProfileIdentity(cardName ? null : model.address);
-  const name = cardName || identity?.name || shortProfileAddress(model.address);
-  return <span className="visitor-page-name" title={name}>{name}</span>;
 }
 
 // The name appears once it is known, not first as an address. On a slow
@@ -65,6 +58,9 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const phone = useMediaQuery(PHONE_WIDTH);
   const header = useRef(null);
   useBrowserColour(header, phone);
+  const hidden = usePillHidden(header, phone);
+  // In the maker's own rooms the bar always stays.
+  useRestingHeader(header, current !== 'Studio');
   const tabList = useRef(null);
   const hasProfile = Boolean(model);
   useLayoutEffect(() => {
@@ -97,14 +93,15 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const visited = !own && model?.address && <ProfileStrip key={model.address} address={model.address}
     {...{ account, model, phone, onProfile }} />;
   const named = useNameKnown(own ? null : model);
-  return <header ref={header} className="workspace-header visitor-header">
+  // On a phone the maker's own picture already stands at the end of the pill.
+  const brand = !(phone && own) && <WorkspaceBrand trigger={trigger} current={own ? current : null}
+    destinations={phone ? undefined : destinations} onPanel={onPanel} />;
+  return <header ref={header} className="workspace-header visitor-header" data-hidden={hidden || undefined}>
     <div className="visitor-navigation">
     {/* Whose page it is comes first: the visited maker, or Inscape in the
         maker's own rooms. It has one width, so the tabs never move. */}
     <div className="visitor-signature">
-      {visited ? named && visited : (phone && own ? <PageName model={model} />
-        : <WorkspaceBrand trigger={trigger} current={own ? current : null}
-          destinations={phone ? undefined : destinations} onPanel={onPanel} />)}
+      {visited ? (phone || named) && visited : brand}
     </div>
     {/* One room alone needs no tabs. */}
     {model && shownTabs.length > 1 ? <nav ref={tabList} aria-label="Profile navigation" className="visitor-tabs">
@@ -120,8 +117,10 @@ export default function VisitorHeader({ model, account, works, current = works ?
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Settings" title="Settings"
         onClick={event => onPanel('settings', event.currentTarget)}><Settings size={16} aria-hidden="true" /></button>}
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Help & feedback"
-        title="Help & feedback" onClick={event => onPanel('help', event.currentTarget)}><CircleHelp size={16} aria-hidden="true" /></button>}
-      {accountMenu || (onConnect && <button className="visitor-connect" type="button" data-sign-in-return onClick={onConnect}>Connect profile</button>)}
+        title="Help & feedback" onClick={event => onPanel('help', event.currentTarget)}>
+        <CircleHelp size={16} aria-hidden="true" /></button>}
+      {accountMenu || (onConnect && <button className="visitor-connect" type="button" data-sign-in-return
+        onClick={onConnect}>Connect profile</button>)}
       {!account?.address && <VisitorMenu onPanel={onPanel} onConnect={onConnect} />}
     </div>
   </header>;
@@ -153,7 +152,8 @@ function VisitorMenu({ onPanel, onConnect }) {
     action();
   };
   return <div className="visitor-menu visitor-more" ref={root}>
-    <button ref={button} type="button" data-sign-in-return={onConnect ? '' : undefined} aria-label="Menu" aria-haspopup="menu" aria-expanded={open}
+    <button ref={button} type="button" data-sign-in-return={onConnect ? '' : undefined}
+      aria-label="Menu" aria-haspopup="menu" aria-expanded={open}
       onClick={() => setOpen(value => !value)}><Menu size={19} aria-hidden="true" /></button>
     {open && <div className="visitor-popover" role="menu">
       {onPanel && <>

@@ -29,6 +29,8 @@ connect-modal {
 }
 /* Nothing lies behind the landing, so there is nothing to close. */
 connect-modal[data-landing] { --sign-in-close: none; }
+/* Unseen until all of it is there (signInModalArrival.js). */
+connect-modal[data-arriving] { --sign-in-shown: 0; }
 
 .startveil {
   position: fixed;
@@ -68,6 +70,9 @@ connect-modal[data-landing] { --sign-in-close: none; }
 /* The landing holds the drawing where LUKSO's modal will lay the same one. */
 .profile-sign-in { pointer-events: auto; position: fixed; inset: 0; isolation: isolate; overflow-y: auto; color: var(--interface-ink); }
 .profile-sign-in__room { box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.profile-sign-in:not([data-drawn]) .profile-sign-in__room { opacity: 0; }
+.profile-sign-in[data-drawn] .profile-sign-in__room { animation: profile-sign-in-loading 200ms ease-out both; }
+.profile-sign-in[data-waits] .profile-sign-in__room { animation-delay: 1.5s; }
 .profile-sign-in__name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .profile-sign-in__instead { position: absolute; top: 260px; left: 48px; right: 48px; display: grid; justify-items: center; gap: 20px; text-align: center; }
 .profile-sign-in p { margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 20px; }

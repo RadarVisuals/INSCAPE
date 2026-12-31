@@ -14,6 +14,18 @@ test('a work opens whole and in the middle, a wide scape fills an upright phone 
   assert.equal(phone.bottom - phone.top, 600);
 });
 
+test('a wide scape with an empty left edge opens on its first work on an upright phone', () => {
+  const phone = { width: 300, height: 600 }, shown = phone.width / .6;
+  const item = (left, width) => ({ frame: { left, top: 400, width, height: 200 } });
+  const start = (...items) => -homeCamera(area, phone, true, items).offset.x / .6;
+  const near = (value, wanted) => assert.ok(Math.abs(value - wanted) < 1e-9, `${value} is not ${wanted}`);
+  near(start(item(1500, 200), item(900, 200)), 1000 - shown / 2);
+  near(start(item(900, 800)), 900);
+  near(start(item(1900, 100)), area.width - shown);
+  near(start(item(450, 200)), 550 - shown / 2);
+  for (const items of [[], [item(0, 100)], [item(100, 200), item(900, 200)], [item(-50, 3000)], [item(350, 200)], [item(-900, 200)]]) near(start(...items), 0);
+});
+
 test('a single work can be dragged at any size but never off the screen', () => {
   const { scale, offset } = homeCamera(area, size), home = box({ scale, offset });
   for (const small of [scale / 3, scale]) {

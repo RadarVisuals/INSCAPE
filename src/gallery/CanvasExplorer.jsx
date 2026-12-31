@@ -35,7 +35,7 @@ function StillWork(props) {
   const host = useRef(null), dots = useRef(null);
   const [hereId, setHereId] = useState(null);
   const destinations = useMemo(() => canvasDestinations(entry.draft).filter(item => item.view), [entry.draft]);
-  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, whole: Boolean(entry.artwork),
+  const navigation = useCanvasViewport({ hostRef: host, area: model.area, items: model.items, destinations, memory, whole: Boolean(entry.artwork),
     onCamera: camera => dots.current?.follow(camera) });
   const { informationMoved, choose, cameraPointId } = navigation;
   const [phone, setPhone] = useState(false);

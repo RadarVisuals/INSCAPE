@@ -310,3 +310,22 @@ test('private work in a cell that is gone online stays in a copy', async () => {
   b.take([ONE], third);
   assert.ok(b.store.listCompositions().some(({ id }) => b.words(id).includes('my secret')));
 });
+
+test('private work in a cell that shows a scape online stays in a copy', async () => {
+  const { a, b, first } = await sharedStart();
+  const cell = b.store.readComposition(ONE).draft.cells[0].id;
+  changeCells(b, draft => ({ ...draft,
+    texts: [...draft.texts, { id: 'text:secret', visibility: 'PRIVATE', article: createArticle('my secret') }],
+    canvas: { ...draft.canvas, texts: [...draft.canvas.texts, createTextPresentation('text:secret')] },
+    artworkLayers: [...draft.artworkLayers, 'text:secret'],
+    cells: draft.cells.map(item => item.id === cell ? { ...item, members: ['text:secret'] } : item) }));
+  changeCells(a, draft => setCompositionCellScape(draft, cell, PROFILE_SCAPE(TWO)));
+  const second = a.publish([ONE], first);
+  b.compare(second);
+  b.take([ONE], second);
+  const taken = b.store.readComposition(ONE).draft;
+  assert.ok(taken.cells.find(item => item.id === cell).content);
+  assert.equal(b.words(ONE).includes('my secret'), false);
+  assert.ok(b.store.listCompositions().some(({ id }) => id !== ONE && b.words(id).includes('my secret')));
+  assert.deepEqual(b.compare(second).held, {});
+});

@@ -54,10 +54,10 @@ function App() {
   // Read on arrival at the entry only: signing in from there may not swap it halfway.
   const newcomer = useMemo(() => onEntry && isNewcomer(), [onEntry]);
   useEffect(() => { if (connectedProfileAddress) rememberSignIn(); }, [connectedProfileAddress]);
-  const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone, signInFailed, landing } = useStandaloneWallet({
+  const { standaloneSignInActive, signInShown, requestStandaloneSignIn, disconnectStandalone, signInFailed, landing } = useStandaloneWallet({
     beginDisconnect: navigation.beginDisconnect, onLanding: onEntry && !newcomer });
-  const welcome = newcomer && !standaloneSignInActive && !signInFailed
-    ? <Welcome onConnect={requestStandaloneSignIn} /> : null;
+  const welcome = newcomer && !signInFailed && !(standaloneSignInActive && signInShown)
+    ? <Welcome busy={standaloneSignInActive} onConnect={requestStandaloneSignIn} /> : null;
   const [revealStage, setRevealStage] = useState(() => navigation.route.kind === 'home'
     && !restoringSession ? 'sealed' : 'complete');
   const viewedProfileAddress = destination.address || null;
@@ -201,10 +201,10 @@ function App() {
         onContextMenu={(event) => desktopContextMenuRef.current?.(event)}
       >
       </div>
-      {opening && <div className="destination-opening" data-visiting={visiting || undefined}>
-        {visiting ? <span role="status">Opening {surface}…</span>
+      {opening && <div className="destination-opening" data-bare={visiting || phone || undefined}>
+        {visiting || phone ? <span role="status">Opening {surface}…</span>
           : <header className="workspace-header"><WorkspaceBrand current={surface}
-            destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />
+            destinations={ownerDestinations} trigger={openingMenu} />
             <span role="status">Opening {surface}…</span></header>}
       </div>}
       <div
@@ -220,10 +220,10 @@ function App() {
           code={ALPHA_SUPPORT_CODES.AUTHORITY_INITIALIZATION_FAILED} phase="OWNER_AUTHORITY"
           providerCategory="UP_PROVIDER" profileAddress={viewedProfileAddress} routeClass="AUTHORITY_ENTRY"
            />}
-        {showStartveilSignIn ? null
+        {showStartveilSignIn ? null : welcome ? welcome
             : standaloneSignInActive || signInFailed ? <ProfileSignIn failed={!standaloneSignInActive} /> : destination.kind === 'pending'
             ? <div className="mode-loading" role="status">Resolving profile...</div>
-            : destination.kind === 'entry' ? welcome || <ProfileSignIn {...landing} />
+            : destination.kind === 'entry' ? <ProfileSignIn waits {...landing} />
             : destination.kind === 'curation' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Curation...</div>}>
               <CurationPage key={destination.address} profileAddress={destination.address} destinations={ownerDestinations}
                 account={connectedProfile} onDisconnect={disconnectStandalone} />

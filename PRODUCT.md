@@ -96,6 +96,8 @@ It has two levels:
   size of the work: title, maker, description, attachments (a Writing text, later music and more),
   attributes, and the technical details folded away.
 
+On a phone the Gallery opens on the grid, on a computer in a work.
+
 There is one viewer. A photo, a living SVG or a scape opens the same way from
 the Profile page and from the Gallery: it grows out of the place where it was
 shown and goes back into it. Its name is always bottom left and opens the
@@ -107,14 +109,19 @@ another one appears once you are nearer. The maker clicks the work in Studio and
 the balloon itself; visitors come as close as the maker was.
 
 On a phone the work fills the frame: a wide scene becomes a panorama to
-look through, turned sideways the whole work shows. One tap shows the work
+look through, from its left edge or, when that is empty, from its first work; turned sideways the whole work shows. One tap shows the work
 alone on the whole screen, two taps look closer. The information comes up from
 the bottom, with the work above it.
 A living SVG that listens to the arrow keys gets a joystick, bottom left.
 
-The phone has one navigation: Profile, Gallery and Writing at the bottom, the
-artist's name at the top, and everything else in one menu. Studio is not in
-it: a phone is for showing, the computer is for making.
+On a computer the top bar of Profile, Gallery and Writing fades away while the mouse is still,
+and returns as soon as it moves. In Studio and the maker's other rooms it always stays.
+
+The phone has one navigation: a pill that floats at the bottom, with the
+artist's picture, Profile, Gallery and Writing, and everything else in one menu
+or behind your own picture. It leaves while you scroll down, comes back when you
+scroll up, and never lies over an opened work. Studio is not in it: a phone is
+for showing, the computer is for making.
 
 **Studio** (owner only) — where the maker works. It has a Start page with one
 card for each room: Profile page, Scapes, Writing and Library. Each card has a
