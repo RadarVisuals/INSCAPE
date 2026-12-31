@@ -49,6 +49,7 @@ test('visitors go into a folder and through the Gallery', () => stage.play('fold
   await phone.goto(linkTo(origin));
   await visitFolder(phone, [red, green], door => door.tap());
   await phone.getByRole('button', { name: /^gallery$/iu }).tap();
+  await phone.getByRole('button', { name: /^open scape 1$/iu }).tap();
   await phone.getByRole('button', { name: /^all scapes$/iu }).tap();
   await seesWork(phone, blue, ON_CARD);
   // The work lies in the middle of a wide scape: it opens there, not on its empty edge.
@@ -76,6 +77,13 @@ test('visitors read a published article', () => stage.play('read an article', as
   await phone.getByRole('main').getByText(WORDS).waitFor();
 }));
 
+// From the grid a phone opens the Gallery on.
+async function openFirstScape(phone) {
+  await seesWork(phone, green, ON_CARD);
+  await phone.getByRole('button', { name: /^open scape 1$/iu }).tap();
+  await phone.getByRole('group', { name: /^canvas of scape 1$/iu }).locator('[data-enterable="true"]').waitFor();
+}
+
 test('a page waits for its styles on a slow connection', () => stage.play('slow styles', async ({ maker, slowVisitor, world, origin }) => {
   const page = await maker();
   await page.goto(origin);
@@ -89,9 +97,9 @@ test('a page waits for its styles on a slow connection', () => stage.play('slow 
   await profile.goto(linkTo(origin));
   await seesWork(profile, red);
   await profile.getByRole('button', { name: /^gallery$/iu }).tap();
-  await profile.getByRole('group', { name: /^canvas of scape 1$/iu }).locator('[data-enterable="true"]').waitFor();
+  await openFirstScape(profile);
   // The same room, opened from a link of its own.
   const gallery = await slowVisitor();
   await gallery.goto(profile.url());
-  await gallery.getByRole('group', { name: /^canvas of scape 1$/iu }).locator('[data-enterable="true"]').waitFor();
+  await openFirstScape(gallery);
 }));

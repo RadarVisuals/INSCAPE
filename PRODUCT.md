@@ -96,6 +96,8 @@ It has two levels:
   size of the work: title, maker, description, attachments (a Writing text, later music and more),
   attributes, and the technical details folded away.
 
+On a phone the Gallery opens on the grid, on a computer in a work.
+
 There is one viewer. A photo, a living SVG or a scape opens the same way from
 the Profile page and from the Gallery: it grows out of the place where it was
 shown and goes back into it. Its name is always bottom left and opens the
