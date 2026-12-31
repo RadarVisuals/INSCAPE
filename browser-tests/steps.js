@@ -67,12 +67,7 @@ async function openRoom(page, name) {
 export async function addScape(page, name) {
   await openRoom(page, /^scapes/iu);
   await page.getByRole('button', { name: /^new scape$/iu }).click();
-  const add = page.getByRole('button', { name: /^\+ add a work$/iu });
-  // Until pull request 125 is in main, a window asks first how to start.
-  const create = page.getByRole('button', { name: /^create scape$/iu });
-  await add.or(create).first().waitFor();
-  if (await create.isVisible()) await create.click();
-  await add.click();
+  await page.getByRole('button', { name: /^\+ add a work$/iu }).click();
   await libraryWork(page, name).click();
   await placedWork(page, name).waitFor();
   await page.getByRole('button', { name: /^back to/iu }).click();

@@ -95,7 +95,7 @@ const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 // collection session, keyed by composition, and never enters authored content.
 // `whole`: a single work instead of a scape. It opens whole on a phone too, and
 // never leaves the screen, however far it is dragged.
-export default function useCanvasViewport({ hostRef, area, destinations, memory, whole = false, onCamera }) {
+export default function useCanvasViewport({ hostRef, area, items, destinations, memory, whole = false, onCamera }) {
   // The camera as last come to rest, and the one the scape is drawn at.
   const [{ camera, drawing }, setDrawn] = useState({ camera: null, drawing: null });
   const [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
@@ -105,7 +105,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   // How far the work stepped aside for its information, and the camera the
   // visitor last chose, which every new window size starts from.
   const aside = useRef(memory.current?.aside || { x: 0, y: 0 }), chosen = useRef(null);
-  const latest = useRef(null); latest.current = { area, destinations, whole, onCamera };
+  const latest = useRef(null); latest.current = { area, items, destinations, whole, onCamera };
 
   const closest = useCallback(() => closestScale(latest.current.area, size.current), []);
   const align = useCallback(camera => onScreenPixels(camera, latest.current.area, hostRef.current), [hostRef]);
@@ -205,7 +205,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       stop();
       const previous = size.current || memory.current?.size; size.current = next;
       if (fitTarget.current === galleryHome) {
-        commit(besideInformation(homeCamera(latest.current.area, next, fills()), latest.current.area));
+        commit(besideInformation(homeCamera(latest.current.area, next, fills(), latest.current.items), latest.current.area));
         return;
       }
       const region = fitTarget.current === 'all' ? latest.current.area : latest.current.destinations.find(item => item.id === fitTarget.current)?.view;
@@ -384,7 +384,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const informationMoved = useCallback(() => {
     if (!live.current || fitTarget.current !== galleryHome) return;
     const { area } = latest.current, before = aside.current;
-    const next = besideInformation(homeCamera(area, size.current, fills()), area);
+    const next = besideInformation(homeCamera(area, size.current, fills(), latest.current.items), area);
     if (before.x === aside.current.x && before.y === aside.current.y) return;
     measuring.current = true;
     try { travel(next, 260); } finally { measuring.current = false; }
