@@ -7,14 +7,33 @@ const roomAround = ({ width, height }) => { const smallest = Math.min(width, hei
 // wall; a phone has no room to spare. `fill` covers the frame instead, for a
 // scape on an upright phone: a wide one is a panorama, read from its left edge,
 // or from its first work when nothing shows there. A square or upright one
-// opens on its middle, where its subject is. `items` is what lies on the scape.
+// opens on its middle, where its subject is; an upright one steps aside a little
+// for what would be cut off. `items` is what lies on the scape.
 export function homeCamera(area, size, fill = false, items = []) {
   const room = fill ? 0 : roomAround(size);
   const across = (size.width - 2 * room) / area.width, upright = (size.height - 2 * room) / area.height;
   const scale = fill ? Math.max(size.width / area.width, size.height / area.height) : Math.min(across, upright);
   const home = cameraPointCamera(area, { ...size, left: 0, top: 0 }, scale, 0, scale);
-  if (!fill || area.width <= area.height) return home;
-  return { ...home, offset: { ...home.offset, x: -panoramaStart(area, size.width / scale, items) * scale } };
+  if (!fill || area.width === area.height) return home;
+  const start = area.width > area.height ? panoramaStart : uprightStart;
+  return { ...home, offset: { ...home.offset, x: -start(area, size.width / scale, items) * scale } };
+}
+
+// The same for an upright scape. From its middle it moves just far enough to
+// show texts and works whole that the sides of the screen would cut. What
+// reaches a side of the scape is scenery and may be cut. When it would take more
+// than a quarter of the screen, or not everything fits, the middle stays.
+function uprightStart(area, width, items) {
+  const right = area.left + area.width, middle = area.left + (area.width - width) / 2;
+  const frames = items.map(item => item.frame)
+    .filter(frame => frame.left > area.left && frame.left + frame.width < right);
+  if (!frames.length) return middle;
+  const margin = width / 50;
+  const from = Math.max(area.left, Math.min(...frames.map(frame => frame.left)) - margin);
+  const to = Math.min(right, Math.max(...frames.map(frame => frame.left + frame.width)) + margin);
+  if (to - from > width) return middle;
+  const start = Math.min(from, Math.max(to - width, middle));
+  return Math.abs(start - middle) <= width / 4 ? start : middle;
 }
 
 // Where the screen begins, `width` being how much of the scape it shows.

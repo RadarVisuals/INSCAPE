@@ -5,7 +5,7 @@ import { createStudioComposition } from '../saving/domain/studioComposition.js';
 import { FIRST_COMPOSITION_ID, LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { serializeStudioBackup, parseStudioBackup } from '../saving/studioBackup.js';
 import { buildCompositionPublication, buildGalleryRemoval, compositionPublicationCandidates,
-  withPlacedScapes } from '../../publication/domain/compositionPublication.js';
+  withFoldersOfPage, withPlacedScapes } from '../../publication/domain/compositionPublication.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { publishedPresentationSnapshot, resolvePresentationSource, studioPresentationSnapshot } from '../../gallery/presentationSources.js';
 import { openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
@@ -203,6 +203,27 @@ test('publishing a page publishes the scapes on it, and the scapes on those', ()
   assert.deepEqual(withPlacedScapes(candidatesOf(root), [LANDING_ID]), [LANDING_ID, night, waves]);
   const document = publish(root, [LANDING_ID]);
   assert.deepEqual(document.compositions.map(item => item.id).sort(), [LANDING_ID, night, waves].sort());
+});
+
+test('the folders of the Profile page go offline with it, unless other work online shows them', () => {
+  const { root, waves, night } = fixture();
+  const loose = root.createComposition('Loose', { start: 'contents' });
+  placeOn(root, LANDING_ID, night);
+  placeOn(root, LANDING_ID, waves);
+  const published = () => {
+    const document = publish(root, [LANDING_ID, loose]);
+    const page = document.compositions.find(item => item.id === LANDING_ID).content;
+    const link = page.links.find(item => item.source.compositionId === night).id;
+    page.cells.find(cell => cell.content === link).scapeWork = 'image:front';
+    return assertValidProfileDocument(document);
+  };
+  const document = published();
+  assert.deepEqual(withFoldersOfPage(document, [LANDING_ID]), [LANDING_ID, night], 'a scape on the page is no folder');
+  assert.deepEqual(withFoldersOfPage(document, [loose]), [loose]);
+  const left = buildGalleryRemoval(document, withFoldersOfPage(document, [LANDING_ID])).compositions.map(item => item.id);
+  assert.deepEqual(left.sort(), [loose, waves].sort());
+  placeOn(root, loose, night);
+  assert.deepEqual(withFoldersOfPage(published(), [LANDING_ID]), [LANDING_ID]);
 });
 
 test('a published scape still on a page cannot be taken out, nor published into a loop', () => {

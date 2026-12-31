@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { seesWork, shareOfColour } from './sight.js';
 import { openStage } from './stage.js';
-import { openOwnPage, placeWork, publish, signIn, writeInTile } from './steps.js';
+import { makeFolder, openOwnPage, placeWork, publish, signIn, unpublishPage, writeInTile } from './steps.js';
 import { MAKER, WORKS } from './world/world.js';
 
 const WORDS = 'Written by a test';
@@ -58,4 +58,25 @@ test('a profile without a page shows who it is', () => stage.play('no page yet',
   const phone = await phoneVisitor();
   await phone.goto(`${origin}/?view=${MAKER.address}`);
   await phone.getByRole('heading', { name: MAKER.name }).first().waitFor();
+}));
+
+test('a Profile page goes offline with its folders', () => stage.play('unpublish a page', async ({ maker, visitor, world, origin }) => {
+  const page = await maker();
+  await page.goto(origin);
+  await signIn(page);
+  await openOwnPage(page);
+  await makeFolder(page, 1, [WORKS[0].name]);
+  await publish(page, { world });
+  const guest = await visitor();
+  const gallery = guest.getByRole('button', { name: /^gallery$/iu }).first();
+  await guest.goto(`${origin}/?view=${MAKER.address}`);
+  await gallery.click();
+  await guest.getByText('Folder 1').first().waitFor();
+
+  await page.goto(origin);
+  await openOwnPage(page);
+  assert.match(await unpublishPage(page, world), /with its folder\.[\s\S]*Folder 1/u);
+  await guest.goto(`${origin}/?view=${MAKER.address}`);
+  await guest.getByRole('heading', { name: MAKER.name }).first().waitFor();
+  assert.equal(await gallery.count(), 0, 'there is no Gallery without work in it');
 }));

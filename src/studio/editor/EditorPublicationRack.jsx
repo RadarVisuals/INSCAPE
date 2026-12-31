@@ -50,10 +50,13 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
     if (document.profile.address !== props.profileAddress) throw new Error('This publication belongs to a different profile.');
     return buildGalleryRemoval(document, ids, exportedAt);
   }, [document, ids, props.profileAddress]);
-  return <PublicationDelivery {...props} removalTitle="Remove from Gallery" verifyBaseline={galleryRemoval.verifyBaseline} buildSnapshot={buildSnapshot}
-    startLabel="Remove from Gallery">
+  const page = ids.includes(LANDING_ID), along = entries.length - 1;
+  const title = page ? 'Unpublish Profile page' : 'Remove from Gallery';
+  return <PublicationDelivery {...props} removalTitle={title} verifyBaseline={galleryRemoval.verifyBaseline} buildSnapshot={buildSnapshot}
+    startLabel={title}>
     {() => <section className="studio-window-section">
-      <p className="studio-window-lead">{entries.length === 1 ? 'This scape leaves your Gallery.'
+      <p className="studio-window-lead">{page ? `Your Profile page goes offline${along ? `, with its ${along === 1 ? 'folder' : `${along} folders`}` : ''}.`
+        : entries.length === 1 ? 'This scape leaves your Gallery.'
         : `These ${entries.length} scapes leave your Gallery together.`}</p>
       <ul aria-label="Selected scapes" className="publish-list">{entries.map(entry =>
         <li key={entry.id}><span className="publish-name">{entry.name}</span></li>)}</ul>
