@@ -201,10 +201,10 @@ function App() {
         onContextMenu={(event) => desktopContextMenuRef.current?.(event)}
       >
       </div>
-      {opening && <div className="destination-opening" data-visiting={visiting || undefined}>
-        {visiting ? <span role="status">Opening {surface}…</span>
+      {opening && <div className="destination-opening" data-bare={visiting || phone || undefined}>
+        {visiting || phone ? <span role="status">Opening {surface}…</span>
           : <header className="workspace-header"><WorkspaceBrand current={surface}
-            destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />
+            destinations={ownerDestinations} trigger={openingMenu} />
             <span role="status">Opening {surface}…</span></header>}
       </div>}
       <div

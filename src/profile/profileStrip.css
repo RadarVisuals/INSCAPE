@@ -1,30 +1,31 @@
 .profile-strip { display: flex; align-items: center; min-width: 0; max-width: 100%; }
-.visitor-header .profile-strip:not([data-account]) .strip-trigger {
-  position: relative; isolation: isolate; height: 35px; gap: 9px; padding-inline: 4px 10px; border-radius: 8px;
-  --strip-outline: color-mix(in srgb, var(--editor-default-ink) 32%, var(--editor-default-panel));
-  color: var(--editor-ink); background: var(--editor-default-panel); border: 1px solid var(--strip-outline);
-  box-shadow: 0 3.4px 7.5px rgb(32 32 31 / 27%), 0 .9px 1.5px rgb(32 32 31 / 22%);
-}
+/* On a wide screen the visited maker's name stands on a small button. */
 @media (min-width: 701px) {
+  .visitor-header .strip-trigger {
+    display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 32px; padding: 2px 8px 2px 3px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px;
+    background: var(--card-material, var(--interface-panel)); color: var(--spread-active, var(--color-text-primary));
+    box-shadow: 0 2px 5px #0002;
+  }
+  .visitor-header .profile-strip:not([data-account]) .strip-trigger {
+    position: relative; isolation: isolate; height: 35px; gap: 9px; padding-inline: 4px 10px; border-radius: 8px;
+    --strip-outline: color-mix(in srgb, var(--editor-default-ink) 32%, var(--editor-default-panel));
+    color: var(--editor-ink); background: var(--editor-default-panel); border: 1px solid var(--strip-outline);
+    box-shadow: 0 3.4px 7.5px rgb(32 32 31 / 27%), 0 .9px 1.5px rgb(32 32 31 / 22%);
+  }
   .strip-trigger .visitor-avatar { width: 28px; height: 28px; }
   :root[data-interface-theme='light'] .visitor-header .profile-strip:not([data-account]) .strip-trigger {
     background: #bbb; --strip-outline: rgb(248 248 248 / 87.5%);
   }
-}
-.profile-strip:not([data-account]) .strip-trigger::before {
-  content: ''; position: absolute; z-index: -1; inset: 1px; pointer-events: none;
-  border-radius: 6px; background: var(--editor-menu-face);
-}
-.visitor-header .strip-trigger {
-  display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 32px; padding: 2px 8px 2px 3px;
-  border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px;
-  background: var(--card-material, var(--interface-panel)); color: var(--spread-active, var(--color-text-primary));
-  box-shadow: 0 2px 5px #0002;
+  .profile-strip:not([data-account]) .strip-trigger::before {
+    content: ''; position: absolute; z-index: -1; inset: 1px; pointer-events: none;
+    border-radius: 6px; background: var(--editor-menu-face);
+  }
+  .visitor-header .strip-account { padding: 0; gap: 2px; border: 0; background: transparent; box-shadow: none; }
 }
 .strip-trigger > :is(svg,.visitor-avatar,.visitor-account-avatar) { flex: none; }
 .strip-trigger[aria-expanded='true'] > svg { transform: rotate(180deg); }
 .strip-name { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.visitor-header .strip-account { padding: 0; gap: 2px; border: 0; background: transparent; box-shadow: none; }
 .strip-drawer {
   /* As tall as its content: iPhone stretches a popover's own fit-content height. */
   position: fixed; inset: auto; margin: 0; width: min(242px,calc(100vw - 16px)); height: auto; align-content: start;
@@ -33,11 +34,18 @@
 }
 .strip-drawer:popover-open { display: grid; gap: 4px; animation: strip-open .16s ease-out; }
 @keyframes strip-open { from { opacity: 0; clip-path: inset(0 0 100% round 10px); } to { clip-path: inset(0 round 10px); } }
-@media (prefers-reduced-motion: reduce) { .strip-drawer:popover-open { animation: none; } }
 .strip-drawer header { display: flex; align-items: center; gap: 8px; }
 .strip-drawer header { justify-content: space-between; padding-inline: 4px; }
 .strip-drawer header strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
-.strip-drawer :is(button,a) { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; font: inherit; color: inherit; }
+.strip-drawer :is(button,a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  font: inherit;
+  color: inherit;
+}
 .strip-drawer :is(button:enabled,a,summary):is(:hover,:focus-visible) {
   background: var(--tactile-selected); color: var(--tactile-selected-ink); text-decoration: none;
 }
@@ -51,12 +59,25 @@
 .strip-up-name { overflow-wrap: anywhere; }
 .strip-identity-row .strip-up-name { margin-bottom: 6px; }
 .strip-actions { display: grid; padding-top: 4px; border-top: 1px solid var(--editor-line); }
-.strip-actions :is(button,a),.strip-links a { justify-content: flex-start; gap: 8px; min-height: var(--workflow-menu-row-height, 28px); padding: 0 8px; }
+.strip-actions :is(button,a),.strip-links a {
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: var(--workflow-menu-row-height, 28px);
+  padding: 0 8px;
+}
 .strip-actions svg { opacity: .7; }
 .strip-links summary { cursor: pointer; padding: 6px 8px; }
 .strip-links nav { display: grid; }
 .strip-others > small { padding: 6px 8px 2px; color: var(--editor-menu-heading); }
-.strip-other-picture { position: relative; display: grid; place-items: center; width: 18px; height: 18px; overflow: hidden; border-radius: 50%; }
+.strip-other-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 50%;
+}
 .strip-other-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .strip-drawer code { font: 12px/1.5 var(--font-technical); overflow-wrap: anywhere; user-select: all; }
 .strip-qr,.strip-drawer form,.strip-drawer label { display: grid; gap: 8px; }
@@ -68,24 +89,25 @@
 }
 .strip-qr { justify-items: center; text-align: center; }
 .strip-qr img { width: min(100%,200px); height: auto; border-radius: 4px; }
-.strip-drawer input { box-sizing: border-box; width: 100%; padding: 7px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--spread-line,var(--interface-line)); border-radius: 5px; }
+.strip-drawer input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--spread-line,var(--interface-line));
+  border-radius: 5px;
+}
 @media (max-width: 700px) {
-  .visitor-header .strip-trigger { position: relative; gap: 3px; padding: 1px 3px; }
-  .visitor-header .strip-account { padding: 0; }
-  .strip-account > svg { display: none; }
-  /* A thumb needs a larger target than the chip shows. */
-  .visitor-header .strip-trigger::after {
-    content: ''; position: absolute; left: 50%; top: 50%;
-    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
-  }
-  /* Another artist's name is the title of the page; tapping it opens their card. */
-  .visitor-header .profile-strip:not([data-account]) .strip-trigger {
-    gap: 8px; padding: 0; border: 0; box-shadow: none; background: transparent; color: inherit;
-  }
-  .profile-strip:not([data-account]) .strip-trigger::before { display: none; }
-  .strip-name { font-size: 16px; font-weight: 500; }
   .strip-drawer { width: min(280px, calc(100vw - 16px)); }
+  .strip-drawer:popover-open { animation-name: strip-open-upward; }
   .strip-drawer :is(button, a, summary) { min-height: 44px; }
   .strip-identity-row { grid-template-columns: 1fr 44px 44px; }
   .strip-links summary { box-sizing: border-box; padding-block: 12px; }
 }
+@keyframes strip-open-upward {
+  from { opacity: 0; clip-path: inset(100% 0 0 round 10px); }
+  to { clip-path: inset(0 round 10px); }
+}
+@media (prefers-reduced-motion: reduce) { .strip-drawer:popover-open { animation: none; } }

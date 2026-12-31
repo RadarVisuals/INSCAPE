@@ -1,0 +1,105 @@
+/* On a phone the whole header is one pill that floats at the bottom: whose page
+   it is, the rooms, and the menu or your own account. On a wider screen it is
+   the bar at the top (visitorProfile.css). */
+.visitor-more { display: none; }
+
+@media (max-width: 700px) {
+  :root {
+    --pill-height: 52px;
+    --pill-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    /* What the end of a page leaves free, so the pill never covers it. */
+    --pill-clearance: calc(var(--pill-bottom) + var(--pill-height) + 12px);
+  }
+  .visitor-publication:has(> .visitor-header) {
+    --spread-height: env(safe-area-inset-top, 0px);
+    --pill-room: var(--pill-clearance);
+    padding: var(--spread-height) 0 var(--pill-room);
+    scroll-padding-bottom: var(--pill-room);
+  }
+
+  .workspace-header.visitor-header {
+    position: fixed;
+    z-index: 90;
+    top: auto;
+    bottom: var(--pill-bottom);
+    left: 50%;
+    display: flex;
+    gap: 2px;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    height: var(--pill-height);
+    min-height: 0;
+    padding: 0 4px;
+    translate: -50% 0;
+  }
+  /* The surface is a layer of its own: a blur on the header itself would hold
+     the menus that open from it. */
+  .visitor-header::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--spread-panel, var(--interface-panel)) 84%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 24%);
+    pointer-events: none;
+  }
+  /* Out of sight while the page scrolls down, and while a work is open. */
+  .visitor-header[data-hidden],
+  :root:has(.work-viewer) .visitor-header {
+    opacity: 0;
+    translate: -50% calc(100% + var(--pill-bottom));
+    pointer-events: none;
+  }
+  :root:has(.work-viewer) .visitor-header { visibility: hidden; }
+
+  .visitor-navigation { display: contents; }
+  .visitor-signature:empty { display: none; }
+  .visitor-signature .workspace-brand { height: 44px; padding: 0 6px 0 12px; }
+  .visitor-tools > :is(.workspace-theme-button, .visitor-connect) { display: none; }
+
+  .visitor-header .visitor-tabs { gap: 0; overflow: visible; }
+  .visitor-header .visitor-tabs > button {
+    isolation: isolate;
+    height: 44px;
+    padding: 0 clamp(8px, calc(8px + (100vw - 320px) * .086), 16px);
+    font-size: 14px;
+  }
+  .visitor-header .visitor-tab-line {
+    z-index: -1;
+    inset: 2px 0;
+    height: auto;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 13%, transparent);
+  }
+  .visitor-header .visitor-tabs > button:focus-visible { outline-offset: -4px; border-radius: 999px; }
+
+  .visitor-header :is(.strip-trigger, .visitor-more > button) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    border-radius: 50%;
+  }
+  .visitor-header :is(.visitor-avatar, .visitor-account-avatar) { width: 34px; height: 34px; }
+
+  .visitor-more { display: block; }
+  .visitor-more .visitor-popover { top: auto; bottom: calc(100% + 12px); min-width: 180px; }
+  .visitor-more .visitor-popover button {
+    appearance: none;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .visitor-header { transition: translate 200ms ease, opacity 200ms ease, visibility 200ms; }
+}

@@ -310,12 +310,9 @@ summary.work-information-source { cursor: pointer; }
   .work-viewer { --work-caption-width: 42vw; }
   .composition-camera-points .work-button { min-width: 36px; }
   .work-caption { height: 44px; padding: 0 8px 0 16px; gap: 6px; bottom: env(safe-area-inset-bottom); }
-  .composition-overview .work-caption { bottom: 0; }
   .work-information-text { bottom: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); }
   .work-controls { height: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
   .composition-explorer-viewport { bottom: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); }
-  .composition-overview .composition-explorer-viewport { bottom: var(--work-controls-height); }
-  .composition-overview .work-controls { height: var(--work-controls-height); padding-bottom: 0; }
   .work-controls:not(.camera-framing) .work-controls-tools { display: none; }
   .work-button { min-width: 44px; height: 44px; }
   .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); left: 4px; width: 44px; height: 44px; }
