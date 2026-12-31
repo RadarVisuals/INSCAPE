@@ -10,6 +10,7 @@ import VisitorProfile from './VisitorProfile.jsx';
 import VisitorLightField from './VisitorLightField.jsx';
 import { galleryEntries, landingEntry } from './landingEntry.js';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
+import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import './visitorProfile.css';
 
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
@@ -25,10 +26,17 @@ export default function ProfileOverview({ document: publication, section, scapeI
   const snapshot = useMemo(() => publishedPresentationSnapshot(publication), [publication]);
   const landing = section === 'Profile' ? landingEntry(snapshot) : null;
   const address = publication.profile.address;
+  const phone = useMediaQuery(PHONE_WIDTH);
+  // On a phone the Gallery opens on its grid, where the pill is in reach.
   const [gallery, setGallery] = useState(() => ({
     layout: 'work', selectedId: null, cardSize: 2,
     ...(onReturnToSpace && readGalleryView(address)),
+    ...(phone && { layout: 'grid' }),
   }));
+  const openGallery = () => {
+    if (phone) setGallery(current => ({ ...current, layout: 'grid' }));
+    onOpenCanvas();
+  };
   const changeGallery = patch => {
     if (onReturnToSpace) rememberGalleryView(address, patch);
     setGallery(current => ({ ...current, ...patch }));
@@ -46,7 +54,7 @@ export default function ProfileOverview({ document: publication, section, scapeI
   return <div className="visitor-publication" data-section={writing ? 'writing' : works ? 'works' : 'profile'}>
     <VisitorLightField onSettled={setFieldReady} />
     <PublicWorkspaceHeader model={model} account={account} current={section} emptyTabs={emptyTabs}
-      onProfile={onOpenOverview} onWorks={onOpenCanvas}
+      onProfile={onOpenOverview} onWorks={openGallery}
       onWriting={onOpenWriting} ownerDestinations={ownerDestinations}
       onConnect={onConnect} onDisconnect={onDisconnect} />
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
