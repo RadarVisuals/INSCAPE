@@ -1,13 +1,23 @@
 // Inscape's landing drawing, drawn twice in exactly the same place: by the landing
 // itself, at once, and by LUKSO's sign-in modal once that has loaded and lies over
 // it with the buttons.
+import { asMask } from './together.js';
+
 export const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
 export const NO_PROFILE_YET = 'No Universal Profile yet?';
+
+// The pictures the drawing is made of, and its font.
+export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
+const STEM = '/assets/brand/sign-in-eye-stem.svg';
+const LETTERS = '/assets/brand/sign-in-letters.svg';
+const GRAIN_PICTURE = '/assets/noise-samples/grain-inscape.png';
+export const SIGN_IN_FONT = '400 16px "Inscape Sora"';
+export const SIGN_IN_DRAWING = [asMask(SIGN_IN_MARBLE), asMask(STEM), asMask(LETTERS), GRAIN_PICTURE, SIGN_IN_FONT];
 
 const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
 const flat = colour => `linear-gradient(${colour}, ${colour})`;
 export const FRAME_LINE = ink(35);
-const GRAIN = "url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px))";
+const GRAIN = `url('${GRAIN_PICTURE}') 0 0 / calc(128 * var(--device-pixel, 1px))`;
 
 // The dialog's bottom edge is the baseline of the word. The stem and the p are
 // long drawings cut off where they end, so should LUKSO's content ever outgrow the
@@ -26,7 +36,7 @@ export const signInFrame = (screen, dialog) => `
   ${screen}::before {
     z-index: -1;
     background: ${ink(2)};
-    mask: url('/assets/brand/sign-in-marble.svg') 50% 50% / cover no-repeat;
+    mask: url('${SIGN_IN_MARBLE}') 50% 50% / cover no-repeat;
   }
   /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all, laid
      twice: here it may show a little more than in the rest of the site. */
@@ -60,13 +70,13 @@ export const signInFrame = (screen, dialog) => `
     top: 0;
     bottom: 34px;
     width: 132px;
-    mask: url('/assets/brand/sign-in-eye-stem.svg') 0 0 / 132px 2400px no-repeat;
+    mask: url('${STEM}') 0 0 / 132px 2400px no-repeat;
   }
   ${dialog}::after {
     top: calc(100% - 34px);
     width: 144px;
     height: 2400px;
-    mask: url('/assets/brand/sign-in-letters.svg') 0 0 / 144px 2400px no-repeat;
+    mask: url('${LETTERS}') 0 0 / 144px 2400px no-repeat;
   }
 `;
 

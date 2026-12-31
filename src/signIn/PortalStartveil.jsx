@@ -42,7 +42,7 @@ export default function PortalStartveil({ portal = false, landing, welcome = nul
     data-reduced-motion={reducedMotion || undefined} data-sequence={shortened ? 'short' : 'full'}
     data-state={state} data-exiting={exiting || undefined} data-menu-surface >
     {welcome}
-    {!welcome && (portal ? <ProfileSignIn nested {...landing} /> : intro)}
+    {!welcome && (portal ? <ProfileSignIn nested waits {...landing} /> : intro)}
     <span aria-live="polite" className="startveil__status">
       {exiting ? 'Opening INSCAPE.' : portal && ready ? 'Connect your profile to continue.'
         : ready ? 'INSCAPE ready.' : destinationReady ? 'Resolving INSCAPE.' : 'Preparing INSCAPE.'}
