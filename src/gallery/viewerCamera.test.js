@@ -26,6 +26,27 @@ test('a wide scape with an empty left edge opens on its first work on an upright
   for (const items of [[], [item(0, 100)], [item(100, 200), item(900, 200)], [item(-50, 3000)], [item(350, 200)], [item(-900, 200)]]) near(start(...items), 0);
 });
 
+test('an upright scape moves aside on an upright phone for a text its middle would cut', () => {
+  // The screen shows 500 of its 700, so from the middle it begins at 100.
+  const upright = { left: 0, top: 0, width: 700, height: 1000 }, phone = { width: 300, height: 600 };
+  const item = (left, width) => ({ frame: { left, top: 400, width, height: 50 } });
+  const start = (scape, ...items) => {
+    const { scale, offset } = homeCamera(scape, phone, true, items);
+    return Math.round(-offset.x / scale);
+  };
+  assert.equal(start(upright, item(40, 200)), 30);
+  assert.equal(start(upright, item(500, 160)), 170);
+  const scenery = [item(0, 400), item(-10, 720), item(400, 300)];
+  assert.equal(start(upright, ...scenery, item(40, 200)), 30, 'what reaches the side may be cut');
+  for (const items of [[], scenery, [item(200, 200)], [item(40, 200), item(500, 160)]]) {
+    assert.equal(start(upright, ...items), 100);
+  }
+  const tall = { ...upright, width: 900 };
+  assert.equal(start(tall, item(40, 100)), 200, 'its subject stays near the middle');
+  const square = { ...upright, width: 1000 };
+  assert.equal(start(square, item(200, 200)), 250);
+});
+
 test('a single work can be dragged at any size but never off the screen', () => {
   const { scale, offset } = homeCamera(area, size), home = box({ scale, offset });
   for (const small of [scale / 3, scale]) {
