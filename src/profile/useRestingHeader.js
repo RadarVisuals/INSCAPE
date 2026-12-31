@@ -47,9 +47,9 @@ export default function useRestingHeader(header, active) {
       later(rest, WAIT);
     };
     // Browsers also send a move when the page shifts under a still mouse.
-    const move = ({ screenX, screenY }) => {
-      const moved = place && (place.x !== screenX || place.y !== screenY);
-      place = { x: screenX, y: screenY };
+    const move = ({ clientX, clientY }) => {
+      const moved = place && (place.x !== clientX || place.y !== clientY);
+      place = { x: clientX, y: clientY };
       if (moved) wake();
     };
     const press = () => { byKeyboard = false; wake(); };
