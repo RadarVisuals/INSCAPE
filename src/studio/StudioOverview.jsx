@@ -7,6 +7,7 @@ import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import { publishedPresentationSnapshot, studioPresentationSnapshot } from '../gallery/presentationSources.js';
 import { folderIds } from '../profile/doors.js';
+import { withFoldersOfPage } from '../publication/domain/compositionPublication.js';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
@@ -144,7 +145,10 @@ export default function StudioOverview({
   const scapes = useMemo(() => {
     const publishedIds = new Set(publicEntries.map(entry => entry.id));
     const localIds = new Set(localSnapshot.entries.map(entry => entry.id));
-    const folders = folderIds(studioSnapshot.entries.find(entry => entry.id === LANDING_ID)?.draft);
+    // A folder belongs to its page. Online without that page it stands in the
+    // Gallery by itself, so it shows here too and can be removed.
+    const folders = folderIds(studioSnapshot.entries.find(entry => entry.id === LANDING_ID)?.draft)
+      .filter(id => !publishedIds.has(id) || publishedIds.has(LANDING_ID));
     const toScape = (entry, draft) => ({
       id: entry.id,
       name: entry.name,
@@ -177,7 +181,7 @@ export default function StudioOverview({
       kind,
       document,
       profileAddress,
-      ids: kind === 'gallery' ? ids : [],
+      ids: kind === 'gallery' ? withFoldersOfPage(document, ids) : [],
       drafts: kind === 'drafts' ? scapes.filter(scape => ids.includes(scape.id)).map(({ id, name }) => ({ id, name })) : [],
       generation: store.getGeneration(),
       trigger,
@@ -244,7 +248,8 @@ export default function StudioOverview({
     }
   };
   const unpublishProfilePage = () => {
-    if (actions.canRemovePublished) review('gallery', [LANDING_ID]);
+    if (actions.canRemovePublished && profilePagePublished) review('gallery', [LANDING_ID]);
+    else if (actions.canRemovePublished) setNavigationError('Your Profile page is not online.');
     else setNavigationError('Your Profile page could not be checked. Connect this profile and try again.');
   };
   // Until the publication is read, a new page could take the place of a published one.

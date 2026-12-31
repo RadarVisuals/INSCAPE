@@ -163,6 +163,24 @@ export async function publish(page, { world, scapes = [] }) {
   await dialog.waitFor({ state: 'detached' });
 }
 
+// Takes the open Profile page offline. Answers with the words of the window that asks.
+export async function unpublishPage(page, world) {
+  const online = () => world.chain.stored(MAKER.address, INSCAPE_PROFILE_DOCUMENT_KEY);
+  const before = online();
+  await page.getByRole('button', { name: /^inscape/iu }).first().click();
+  await page.getByRole('menuitem', { name: /^canvas/iu }).hover();
+  await page.getByRole('menuitem', { name: /^unpublish profile page/iu }).click();
+  const dialog = page.getByRole('dialog', { name: /^unpublish profile page$/iu }).last();
+  const start = dialog.getByRole('button', { name: /^unpublish profile page$/iu });
+  await start.waitFor();
+  const asked = await dialog.innerText();
+  await start.click();
+  await dialog.getByRole('button', { name: /wallet/iu }).click();
+  await until('the profile points at another version', () => online() !== before);
+  await dialog.waitFor({ state: 'detached' });
+  return asked;
+}
+
 // Studio warns that this computer holds an older version, and offers the newer one.
 export async function takeOnlineVersion(page) {
   await studioTab(page).click();

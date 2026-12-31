@@ -4,6 +4,7 @@ import useHeldDialog from '../ui/useHeldDialog.js';
 import EditorPublicationRack from './editor/EditorPublicationRack.jsx';
 import StudioWindow from './StudioWindow.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
+import { LANDING_ID } from './saving/domain/compositionCollection.js';
 import { publishedCompositions } from '../publication/domain/publishedCompositions.js';
 import { canonicalSerializeProfileDocument } from '../publication/domain/profileDocumentSerialization.js';
 import '../profile/publicUtilityPanel.css';
@@ -25,7 +26,8 @@ export default function CompositionRemovalReview({
   const publicDone = !request.ids.length;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const title = request.kind === 'gallery' ? 'Remove from Gallery' : 'Delete drafts';
+  const title = request.kind !== 'gallery' ? 'Delete drafts'
+    : request.ids.includes(LANDING_ID) ? 'Unpublish Profile page' : 'Remove from Gallery';
   // The other part of the removal, taking work offline, closes itself.
   useBackButton(publicDone, () => (saving.current ? false : onClose()));
   const current = () => dialog.current?.open && store.getProfileAddress() === request.profileAddress;
@@ -115,7 +117,10 @@ export default function CompositionRemovalReview({
               return;
             }
             const kept = publication.entries.every(entry => entry.draft) ? ' Local drafts were kept.' : '';
-            onComplete(`${request.ids.length} ${request.ids.length === 1 ? 'scape' : 'scapes'} removed from Gallery.${kept}`);
+            const folders = request.ids.length - 1;
+            onComplete((request.ids.includes(LANDING_ID)
+              ? `Your Profile page is offline${folders ? `, with its ${folders === 1 ? 'folder' : `${folders} folders`}` : ''}.`
+              : `${request.ids.length} ${request.ids.length === 1 ? 'scape' : 'scapes'} removed from Gallery.`) + kept);
           }}
         />
       ) : (

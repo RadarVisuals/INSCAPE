@@ -142,6 +142,19 @@ export function buildWritingPublication({ previousDocument, articles, exportedAt
     revision: document.revision + 1, exportedAt: new Date(exportedAt).toISOString() }));
 }
 
+// The folders that go offline with the Profile page. They were made on that page,
+// so nobody expects them to stay. One that also stands on work that stays online
+// does not go: that work still shows it.
+export function withFoldersOfPage(document, ids) {
+  if (!ids.includes(LANDING_ID)) return ids;
+  const online = publishedCompositions(document);
+  const contentOf = id => online.find(item => item.id === id)?.content;
+  const folders = folderIdsOn(contentOf(LANDING_ID)).filter(id => !ids.includes(id) && contentOf(id));
+  const going = new Set([...ids, ...folders]);
+  const kept = reachedScapes(online.map(item => item.id).filter(id => !going.has(id)), contentOf);
+  return [...going].filter(id => ids.includes(id) || !kept.includes(id));
+}
+
 // This edit is based solely on the verified public revision. Pending local edits
 // in Studio must never be published along with a Gallery removal.
 export function buildGalleryRemoval(previousVerifiedDocument, compositionIds, exportedAt = new Date()) {
