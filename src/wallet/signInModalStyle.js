@@ -42,8 +42,8 @@ const HEADER = `
   }
   modal-header > button[slot='right']::after { rotate: -45deg; }
   modal-header > button[slot='left'] {
-    position: absolute; top: calc(var(--top) + .734 * var(--code-title) - 27.4px); left: calc(var(--edge) - 1px);
-    color: var(--interface-ink); font: 400 16px/44px "Inscape Wordmark", sans-serif; text-align: left;
+    position: absolute; top: calc(var(--top) + .734 * var(--code-title) - 22px - .34em); left: calc(var(--edge) - 1px);
+    color: var(--interface-ink); font: 400 var(--note-text)/44px "Inscape Wordmark", sans-serif; text-align: left;
   }
   modal-header > button[slot='left']::before { content: 'Back'; }
   modal-header > button[slot='left']:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -67,21 +67,20 @@ const START = `
 // over, so that the code ends where the text does.
 const CODE_EDGE = 46;
 const QR_CODE = `
-  :host { --code-title: 30px; --code-size: 1; }
+  :host { --code-title: 24px; --code-size: 1; }
   ${signInTitle(':host modal-header + div > h2', 'var(--code-title)')}
   modal-header + div > .mb-4:not(h2) {
-    position: absolute; top: calc(var(--top) + 44px); right: var(--edge); width: 280px; margin: 0;
-    color: var(--interface-ink); font-size: 15px; line-height: 22px; text-align: right; text-wrap: balance;
+    position: absolute; top: calc(var(--top) + 35px); right: var(--edge); width: 240px; margin: 0;
+    color: var(--interface-ink); font-size: var(--small-text); line-height: 1.45; text-align: right; text-wrap: balance;
   }
   modal-header + div > .overflow-hidden {
     position: absolute; right: calc(var(--edge) - ${CODE_EDGE}px * var(--code-size)); bottom: calc(var(--edge) - ${CODE_EDGE}px * var(--code-size));
     border-radius: 0; background: none; mix-blend-mode: multiply; clip-path: inset(calc(${CODE_EDGE - 1}px * var(--code-size)));
   }
   lukso-qr-code { zoom: var(--code-size); }
-  @media (max-height: 609px) { :host { --code-size: .85; } }
   ${ON_PHONE} {
-    :host { --code-title: 24px; --code-size: .85; }
-    modal-header + div > .mb-4:not(h2) { top: calc(var(--top) + 34px); font-size: 14px; line-height: 20px; }
+    :host { --code-size: .85; }
+    modal-header + div > .mb-4:not(h2) { top: calc(var(--top) + 34px); width: 280px; }
   }
 `;
 

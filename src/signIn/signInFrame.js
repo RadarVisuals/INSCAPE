@@ -24,7 +24,7 @@ export const ON_PHONE = '@media (max-width: 819px)';
 const HANGING = `transition: box-shadow 0s var(--sign-in-fade, 0s);
     box-shadow: var(--sign-in-shadow,
       inset 0 1px rgb(255 255 255 / .16), inset 1px 0 rgb(255 255 255 / .05), inset 0 -1px rgb(0 0 0 / .3),
-      0 1px 1px rgb(0 0 0 / .5), 0 6px 10px rgb(0 0 0 / .35), 0 34px 60px rgb(0 0 0 / .55));`;
+      0 1px 1px rgb(0 0 0 / .5), var(--drop));`;
 
 // Two panels side by side on the wall (signInWall.js): a black cover with the eye and
 // the word, and paper with the ways to sign in. On a phone the cover hangs above. The cover keeps to
@@ -43,26 +43,33 @@ export const signInFrame = (screen, dialog) => `
   ${dialog} {
     --interface-ink: #0a0a0a;
     --color-focus: var(--interface-ink);
-    --width: min(1068px, 100vw - 64px);
-    --height: clamp(480px, 100dvh - 64px, 640px);
-    --panel: calc((var(--width) - 28px) / 2);
-    --edge: 36px;
-    --top: 40px;
+    --width: min(854px, 100vw - 64px);
+    --height: clamp(432px, 100dvh - 64px, 512px);
+    --panel: calc((var(--width) - 22px) / 2);
+    --edge: 29px;
+    --top: 32px;
     --eye: round(var(--panel) * .323, 1px);
-    /* The pictures have this much room around the eye, so that no edge is cut off. */
+    /* The pictures have this much room around the eye, so that no edge is cut off.
+       They stand on whole pixels, where their edges are sharpest. */
     --eye-room: calc(var(--eye) / 84);
-    --eye-top: calc(var(--top) - 1px);
+    --eye-width: round(var(--eye) + 2 * var(--eye-room), 1px);
+    --eye-left: round(var(--edge) - var(--eye-room), 1px);
+    --eye-above: round(var(--eye-top) - var(--eye-room), 1px);
+    --eye-top: var(--top);
     --word: calc(var(--panel) * .254);
-    --word-foot: 64px;
-    --link-foot: 64px;
-    --last-line: calc(64px + .516 * var(--word));
-    --title: 64px;
-    --note: 124px;
-    --row: 68px;
-    --row-text: 22px;
-    --cover: 0 calc(50% + 14px) 0 0;
-    --paper: 0 0 0 calc(50% + 14px);
-    --cover-from-paper: 0 calc(100% + 28px) 0 calc(-100% - 28px);
+    --word-foot: 51px;
+    --link-foot: 51px;
+    --last-line: calc(51px + .516 * var(--word));
+    --title: 51px;
+    --note: 99px;
+    --note-text: 14px;
+    --small-text: 13px;
+    --row: 54px;
+    --row-text: 18px;
+    --drop: 0 5px 8px rgb(0 0 0 / .35), 0 27px 48px rgb(0 0 0 / .55);
+    --cover: 0 calc(50% + 11px) 0 0;
+    --paper: 0 0 0 calc(50% + 11px);
+    --cover-from-paper: 0 calc(100% + 22px) 0 calc(-100% - 22px);
     position: relative;
     isolation: isolate;
     flex: none;
@@ -89,8 +96,11 @@ export const signInFrame = (screen, dialog) => `
       --last-line: 72px;
       --title: 44px;
       --note: 92px;
+      --note-text: 16px;
+      --small-text: 14px;
       --row: 60px;
       --row-text: 20px;
+      --drop: 0 6px 10px rgb(0 0 0 / .35), 0 34px 60px rgb(0 0 0 / .55);
       --cover: 0 0 calc(100% - var(--cover-height)) 0;
       --paper: calc(var(--cover-height) + 16px) 0 0 0;
       --cover-from-paper: calc(-16px - var(--cover-height)) 0 calc(100% + 16px) 0;
@@ -103,7 +113,7 @@ export const signInFrame = (screen, dialog) => `
     display: flex; align-items: flex-end;
     box-sizing: border-box;
     padding: 0 0 calc(var(--word-foot) - .16 * var(--word)) calc(var(--edge) - .0405 * var(--word));
-    background: #000 url('${EYE}') calc(var(--edge) - var(--eye-room)) calc(var(--eye-top) - var(--eye-room)) / calc(var(--eye) + 2 * var(--eye-room)) no-repeat;
+    background: #000 url('${EYE}') var(--eye-left) var(--eye-above) / var(--eye-width) no-repeat;
     ${HANGING}
     color: #ebece7;
     font: 500 var(--word)/1 "Inscape Word", sans-serif;
@@ -113,8 +123,8 @@ export const signInFrame = (screen, dialog) => `
   /* The iris, which signInEye.js moves by a share of the eye. */
   ${dialog}::after {
     content: '';
-    position: absolute; top: calc(var(--eye-top) - var(--eye-room)); left: calc(var(--edge) - var(--eye-room));
-    width: calc(var(--eye) + 2 * var(--eye-room)); aspect-ratio: 172 / 138;
+    position: absolute; top: var(--eye-above); left: var(--eye-left);
+    width: var(--eye-width); aspect-ratio: 172 / 138;
     background: url('${IRIS}') 0 0 / 100% no-repeat;
     translate: var(--eye-x, 0) var(--eye-y, 0);
     pointer-events: none;
@@ -147,7 +157,7 @@ export const signInTitle = (title, size = 'var(--title)') => `
 export const signInNote = note => `
   ${note} {
     position: absolute; top: var(--note); left: var(--edge); right: var(--edge); margin: 0;
-    color: var(--interface-ink); font-size: 16px; line-height: 24px; text-wrap: balance;
+    color: var(--interface-ink); font-size: var(--note-text); line-height: 1.5; text-wrap: balance;
   }
 `;
 
@@ -182,8 +192,8 @@ export const signInRow = row => `
 // The way out for a newcomer, on the word's baseline.
 export const signInLink = link => `
   :is(${link}) {
-    position: absolute; right: calc(var(--edge) - .034em); bottom: calc(var(--link-foot) - 17px); margin: 0;
-    color: #5d5d5b; font-size: 14px; line-height: 44px; white-space: nowrap;
+    position: absolute; right: calc(var(--edge) - .034em); bottom: calc(var(--link-foot) - 22px + .34em); margin: 0;
+    color: #5d5d5b; font-size: var(--small-text); line-height: 44px; white-space: nowrap;
     text-decoration: none; text-underline-offset: 3px;
   }
   :is(${link}):hover { color: var(--interface-ink); text-decoration: underline; }
