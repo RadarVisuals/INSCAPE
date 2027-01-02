@@ -1,5 +1,6 @@
 import { doorWork } from '../../profile/doors.js';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
+import { withoutMenu } from './folderPage.js';
 import { addFolderWorks, folderWorks, holdsWork, moveFolderWork, newFolder, removeFolderWork } from './folderWorks.js';
 import { setCompositionCellScape, setCompositionCellScapeWork } from './scapeTiles.js';
 
@@ -24,7 +25,7 @@ export function createFolderActions({ root, profile, ready, bringHere, changed }
     bringHere(id);
     let shown;
     saved(root.updateSpaceFromOpen(id, draft => {
-      const next = edit(draft);
+      const next = edit(withoutMenu(draft));
       shown = doorWork(next, cell.scapeWork)?.id === cell.scapeWork ? cell.scapeWork : folderWorks(next)[0]?.id || cell.scapeWork;
       return next;
     }, label, page => shown === cell.scapeWork ? page : setCompositionCellScapeWork(page, cellId, shown)));

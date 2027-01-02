@@ -21,7 +21,7 @@ async function visitFolder(page, works, press) {
     await page.locator('[data-enterable="true"]').nth(index).scrollIntoViewIfNeeded();
     await seesWork(page, work);
   }
-  await page.goBack();
+  await press(page.getByRole('button', { name: /^back to the profile page/iu }));
   await page.getByRole('main', { name: /^profile page$/iu }).waitFor();
 }
 

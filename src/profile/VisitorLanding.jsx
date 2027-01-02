@@ -5,7 +5,9 @@ import CompositionSources from '../gallery/CompositionSources.jsx';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { TilePictures } from '../studio/image/fittingPicture.js';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
-import { cardLayoutOf, PageDoors, pageDoors } from './doors.js';
+import { PageDoors, pageDoors } from './doors.js';
+import FolderMenu from './FolderMenu.jsx';
+import { withoutMenu } from '../studio/composition/folderPage.js';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
 import { profilePageView } from '../studio/composition/profilePage.js';
 import { restTabIconAs } from '../app/tabIcon/tabIcon.js';
@@ -53,17 +55,19 @@ export default function VisitorLanding({ snapshot, entry: landing, profile = nul
   const door = doors.find(item => item.id === scapeId) || null;
   const entry = door ? snapshot.entries.find(item => item.id === door.id) : landing;
   const leave = useArrival(root, door?.id || null);
-  const pages = useMemo(() => ({ doors, cardLayout: cardLayoutOf(landing.draft), current: door?.id || null,
-    open: onOpenDoor && (id => { leave(); onOpenDoor(id); }) }), [landing, doors, door, onOpenDoor, leave]);
-  const area = entry.draft.canvas?.area;
+  const draft = useMemo(() => door ? withoutMenu(entry.draft, { check: false }) : entry.draft, [door, entry]);
+  const pages = useMemo(() => ({ doors, current: door?.id || null,
+    open: onOpenDoor && (id => { leave(); onOpenDoor(id); }) }), [doors, door, onOpenDoor, leave]);
+  const area = draft.canvas?.area, { padding } = compositionBentoSettings(draft);
   const aspect = area?.width > 0 && area?.height > 0 ? area.width / area.height : undefined;
   const { mode } = useInterfaceTheme();
-  const page = useMemo(() => profilePageView(entry.draft, mode), [entry.draft, mode]);
+  const page = useMemo(() => profilePageView(draft, mode), [draft, mode]);
   // A page without a margin takes the full width of a phone.
-  const bleed = compositionBentoSettings(entry.draft).padding === 0;
+  const bleed = padding === 0;
   return <main ref={root} tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name}
     data-page={snapshot.profileAddress} data-scape={door?.id} data-lead={door?.work?.id}
-    style={aspect && { '--landing-aspect': aspect }}>
+    style={aspect && { '--landing-aspect': aspect, '--landing-inset': padding / area.width, '--landing-full': `${area.width}px` }}>
+    {door && <FolderMenu address={snapshot.profileAddress} model={profile} doors={doors} current={door.id} onOpen={pages.open} />}
     <ProfileCardModel.Provider value={profile}><PageDoors.Provider value={pages}>
       <CompositionSources key={entry.id} snapshot={snapshot} artist={profile?.profile?.displayName}>
         <TilePictures>

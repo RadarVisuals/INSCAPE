@@ -10,7 +10,7 @@ import { DOOR_PEEK, doorCrop, doorEdges } from './doorFraming.js';
 import { inkOn } from '../../ui/colorContrast.js';
 import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
-import { canHaveDoor, doorWork, doorWorks, usePageDoors, worksLabel } from '../../profile/doors.js';
+import { doorWork, doorWorks, usePageDoors, worksLabel } from '../../profile/doors.js';
 import { CompositionImage } from './CompositionImage.jsx';
 
 // A scape on a tile can show tiles itself. Two deep is as far as the eye
@@ -65,7 +65,7 @@ export default function ScapeTile({ link, view, color, work: chosen, label }) {
   if (!entry) return presentation?.snapshot?.loading ? null : <p className="composition-scape-missing">This scape is not available.</p>;
   return <TileDepth.Provider value={depth + 1}>
     <div className="composition-scape-tile" data-scape-tile={entry.id}>
-      {work || chosen && canHaveDoor(entry.draft) ? <DoorPicture entry={entry} work={work} view={view} color={color} label={label} />
+      {chosen ? <DoorPicture entry={entry} work={work} view={view} color={color} label={label} />
         : <ScapePicture entry={entry} view={chosen ? null : view} color={color} />}
     </div>
   </TileDepth.Provider>;
