@@ -14,6 +14,8 @@
 .composition-bento-cell:focus-visible:not([data-dragging], [data-selected]) { outline: 2px solid var(--workflow-ink); outline-offset: 2px; }
 .composition-bento-overlay[data-previewing] .composition-bento-cell { cursor: default; }
 .composition-bento-cell-actions { position: absolute; cursor: default; pointer-events: auto; }
+/* The size of a cell while it changes, and of cells picked together. */
+.composition-bento-cell-size { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: var(--page-ink, var(--editor-panel)); color: var(--page-ground, var(--editor-ink)); font: var(--workflow-type-control); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .composition-bento-settings { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
 .composition-bento-settings fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .composition-bento-settings fieldset:has(legend) { padding-top: 12px; border-top: 1px solid var(--tactile-edge); }

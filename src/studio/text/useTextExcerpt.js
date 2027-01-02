@@ -1,5 +1,25 @@
 import { useLayoutEffect, useState } from 'react';
 
+// The browser reports a line a little higher than the box made for it, and a zoomed
+// window rounds that box to whole screen pixels. This much of a line is empty room.
+const lineSlack = length => Math.max(1, length * .08);
+
+// Which part of a text shows: whole lines only, so no line is cut in half. When not
+// even one line fits, the cut line stays in sight: a word never silently disappears.
+export function clipToLines(lines, { beginning, available, singleLine = false }) {
+  const slack = line => singleLine ? 1 : lineSlack(line.end - line.start);
+  const trailing = lines.some(line => line.end > available + slack(line));
+  const visible = lines.filter(line => line.start >= beginning - slack(line) && line.end <= available + slack(line));
+  if (!visible.length && !singleLine) return { size: available, start: beginning, fade: 0 };
+  const last = visible.toSorted((a, b) => b.end - a.end)[0], first = visible.toSorted((a, b) => a.start - b.start)[0];
+  const size = trailing && !singleLine ? Math.max(0, Math.min(available, Math.ceil(last.end))) : available;
+  const fade = !trailing ? 0 : singleLine ? Math.min(24, available / 4)
+    : Math.min((last.leading || last.end - last.start) * 1.75, Math.max(0, size - first.start) / 2);
+  const partialStart = beginning > 0 && lines.some(line => line.start < beginning - slack(line) && line.end > beginning + slack(line));
+  const start = partialStart && !singleLine ? Math.max(beginning, Math.floor(first.start)) : beginning;
+  return { size, start, fade };
+}
+
 // Shared by native Grid Text and its public reading projection. Measurement
 // clips complete lines/columns without changing the authored box or article.
 export default function useTextExcerpt(host, content, { article, enabled = true, id, singleLine = false, clipBounds, onOverflow }) {
@@ -55,18 +75,9 @@ export default function useTextExcerpt(host, content, { article, enabled = true,
           line.leading = Math.max(line.leading, span.leading);
         } else lines.push({ ...span });
       }
-      const overflow = local.some(r => r.width && r.height && (r.left < visibleLeft - 1 || r.top < visibleTop - 1
-        || r.right > visibleRight + 1 || r.bottom > visibleBottom + 1));
-      const trailing = lines.some(line => line.end > available + 1);
-      const visible = lines.filter(line => line.start >= beginning - 1 && line.end <= available + 1);
-      const last = visible.sort((a, b) => b.end - a.end)[0];
-      const size = trailing && !singleLine ? Math.max(0, Math.min(available, Math.ceil(last?.end || 0))) : available;
-      const first = visible.sort((a, b) => a.start - b.start)[0];
-      const fade = !trailing ? 0 : singleLine ? Math.min(24, available / 4)
-        : !last ? 0 : horizontal ? Math.min(16, last.end - last.start)
-        : Math.min((last.leading || last.end - last.start) * 1.75, Math.max(0, size - first.start) / 2);
-      const partialStart = beginning > 0 && lines.some(line => line.start < beginning - 1 && line.end > beginning + 1);
-      const start = partialStart && !singleLine ? Math.max(beginning, Math.floor(first?.start ?? available)) : beginning;
+      const overflow = local.some(r => r.width && r.height && (r.left < visibleLeft - 1 || r.right > visibleRight + 1
+        || r.top < visibleTop - (horizontal ? 1 : lineSlack(r.height)) || r.bottom > visibleBottom + (horizontal ? 1 : lineSlack(r.height))));
+      const { size, start, fade } = clipToLines(lines, { beginning, available, singleLine });
       setClip(previous => previous.overflow === overflow && previous.size === size && previous.fade === fade && previous.start === start
         ? previous : { overflow, size, fade, start });
       onOverflow?.(id, { overflow });

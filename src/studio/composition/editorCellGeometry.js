@@ -73,8 +73,12 @@ export function projectCompositionCellMembers(before, after, frames, cell,
         Object.assign(projected, { top: frame.top + (moveContents ? after.top - before.top : 0), height: frame.height });
       return [id, projected];
     }));
-  for (const anchor of cell.memberAnchors || []) Object.assign(result, positionCompositionMembers(after, frames, anchor, anchorScale,
-    { reflowText: !responsive, textScaleX: after.width / before.width }));
+  for (const anchor of cell.memberAnchors || []) {
+    // A box that fits its words stays that wide; a wider one would move centred words.
+    const fitted = anchor.members.length === 1 && cell.fitText?.includes(anchor.members[0]);
+    Object.assign(result, positionCompositionMembers(after, frames, anchor, anchorScale,
+      { reflowText: !responsive, textScaleX: fitted ? 1 : after.width / before.width }));
+  }
   return Object.fromEntries(Object.entries(result).map(([id, frame]) => [id, withinMemberLimits(id, frame)]));
 }
 

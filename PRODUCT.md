@@ -140,6 +140,8 @@ assets from your library:
 - *Text*: typing on the canvas, also in linked text frames
 - *Shape*: colour areas
 - bento grids, groups and stacks, camera points, undo
+- *Several cells at once*: Shift+click picks them. Their texts take the same place, 24 px from the edge
+  unless you choose otherwise, and cells in one column or row become the same size
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
   the scape opens full screen; publishing the page publishes the scapes on it.
   On the Profile page such a tile can become a folder: your card takes an empty cell in the scape, or a new

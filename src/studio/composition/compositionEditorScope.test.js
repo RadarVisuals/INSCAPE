@@ -919,3 +919,51 @@ for (const start of ['empty', 'grid']) test(`a ${start} start retains every modu
   assert.ok(reloaded.draft.cells.some(cell => cell.id === shape));
   scope.release();
 });
+
+// Letters of 20 px; a line breaks where the box ends.
+const measureBrokenLetters = (article, { width }) => {
+  const words = article.content.content[0].content?.[0].text || '', { padding } = article.appearance || {};
+  const sides = padding ? padding.left + padding.right : 0;
+  const perLine = Math.max(1, Math.floor((width - sides) / 20)), lines = Math.ceil(words.length / perLine);
+  return { width: Math.min(words.length, perLine) * 20 + sides, height: lines * 30 + (padding ? padding.top + padding.bottom : 0) };
+};
+function cellWithWords(scope, left, words, frame, appearance) {
+  const cell = rectangle(scope, left);
+  scope.turnShapeIntoCell(cell); scope.setEditingCell(cell);
+  const id = addTextModule(scope, profile); scope.setEditingCell(null);
+  const draft = scope.getDraft(), content = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: words }] }] };
+  const look = { ...scope.getSnapshot().texts.find(text => text.id === id).article.appearance, background: null, compact: true, ...appearance };
+  const texts = draft.texts.map(text => text.id === id ? { ...text, article: { ...text.article, content, appearance: look } } : text);
+  assert.equal(scope.commitCompletedOperation(withCompositionModuleWindow({ ...draft, texts }, id, frame), { expectedGeneration: scope.getGeneration() }), true);
+  return { cell, id };
+}
+
+test('the texts of several cells take the same place as one step, and keep it in a resized cell', () => {
+  const { scope } = fixture({ measureText: measureBrokenLetters });
+  const short = cellWithWords(scope, 100, 'Studio', { left: 111, top: 130, width: 272, height: 160 });
+  const padded = cellWithWords(scope, 500, 'Library', { left: 530, top: 190, width: 200, height: 46 }, { padding: { top: 8, right: 8, bottom: 8, left: 8 } });
+  const empty = rectangle(scope, 900); scope.turnShapeIntoCell(empty);
+  const before = structuredClone(scope.getComposition());
+  const place = { alignX: 'left', alignY: 'center', paddingX: 24, paddingY: 24 };
+  scope.editBento('alignTexts', [[short.cell, padded.cell, empty], place], scope.getGeneration());
+  const frame = id => compositionModuleWindow(scope.getComposition(), id);
+  assert.deepEqual(frame(short.id), { left: 124, top: 225, width: 120, height: 30 });
+  assert.deepEqual(frame(padded.id), { left: 524, top: 225, width: 140, height: 30 }, 'padding nobody sees does not shift the words');
+  assert.equal(validComposition(scope.getComposition()), true);
+  assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
+  assert.equal(scope.redo(), true);
+  const wide = withCompositionModuleWindow(scope.getDraft(), short.cell, { left: 100, top: 120, width: 380, height: 300 });
+  assert.equal(scope.commitCompletedOperation(wide, { expectedGeneration: scope.getGeneration() }), true);
+  assert.deepEqual(frame(short.id), { left: 124, top: 255, width: 120, height: 30 });
+  assert.throws(() => scope.editBento('alignTexts', [[empty], place], scope.getGeneration()), /text in them/);
+  scope.release();
+});
+
+test('aligning a text that runs over several lines keeps its lines', () => {
+  const { scope } = fixture({ measureText: measureBrokenLetters });
+  const { cell, id } = cellWithWords(scope, 100, 'A'.repeat(20), { left: 110, top: 130, width: 200, height: 160 });
+  scope.editBento('alignTexts', [[cell], { alignX: 'right', alignY: 'bottom', paddingX: 24, paddingY: 24 }], scope.getGeneration());
+  assert.deepEqual(compositionModuleWindow(scope.getComposition(), id), { left: 196, top: 276, width: 200, height: 60 });
+  assert.equal(scope.getCells()[0].fitText, undefined);
+  scope.release();
+});
