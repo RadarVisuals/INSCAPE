@@ -1,105 +1,179 @@
-// Inscape's logo on the landing, drawn twice in exactly the same place: by the landing
+// Inscape's sign-in, drawn twice in exactly the same place: by the landing
 // itself, at once, and by LUKSO's sign-in modal once that has loaded and lies over
 // it with the buttons.
 
 export const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
+export const SIGN_IN_TITLE = 'Sign in';
 export const NO_PROFILE_YET = 'No Universal Profile yet?';
 
 // The Welcome page's ground and its font.
 export const SIGN_IN_FONT = '400 16px "Inscape Sora"';
 export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
 
-// The pictures the logo is made of, and its font.
+// What the drawing is made of, and its font.
 const EYE = '/assets/brand/sign-in-eye.svg';
 const IRIS = '/assets/brand/sign-in-iris.svg';
-export const SIGN_IN_DRAWING = [EYE, IRIS, '600 32px "Inscape Wordmark"'];
+export const SIGN_IN_DRAWING = [EYE, IRIS, '500 132px "Inscape Wordmark"'];
 
-// The logo: the eye, 60 by 48, and 14px beside it the word. Everything under it is
-// placed from its top edge, which lies this far under the dialog's.
-export const LOGO = { top: 24, width: 186 };
-export const underLogo = distance => `${LOGO.top + distance}px`;
-const LOGO_LEFT = `calc(50% - ${LOGO.width / 2}px)`;
-// The middle of all there is, from the logo to the link, is at 48% of the window. On
-// a low one the link comes closer.
-const room = group => `max(0px, 48dvh - ${group / 2 + LOGO.top}px) 0 0`;
+export const ON_PHONE = '@media (max-width: 819px)';
 
+// A panel that hangs on the wall: its shadow, and the light along its edge. The
+// modal's wait until the same panels under them are gone (startveil.css).
+const HANGING = `transition: box-shadow 0s var(--sign-in-fade, 0s);
+    box-shadow: var(--sign-in-shadow,
+      inset 0 1px rgb(255 255 255 / .16), inset 1px 0 rgb(255 255 255 / .05), inset 0 -1px rgb(0 0 0 / .3),
+      0 1px 1px rgb(0 0 0 / .5), 0 6px 10px rgb(0 0 0 / .35), 0 34px 60px rgb(0 0 0 / .55));`;
+
+// Two panels side by side on the wall (signInWall.js): a black cover with the eye and
+// the word, and paper with the ways to sign in. On a phone the cover hangs above. The cover keeps to
+// the left and the paper to the right, and both share their lines: the eye and the
+// title begin at one height, the last line is as high as the word's small letters,
+// and the word and the link stand on one baseline.
+//
+// In Google Sans the small letters are .516em high and the capitals .734em. In a line
+// of 1em the baseline lies .16em above the bottom, and a capital .106em under the top.
 export const signInFrame = (screen, dialog) => `
-  ${screen} { height: 100dvh; background: var(--interface-environment); }
-  ${screen} > div {
-    align-items: flex-start;
-    box-sizing: border-box;
-    min-height: 100dvh;
-    padding: ${room(270)};
+  ${screen} { height: 100dvh; background: none; }
+  ${screen} > div:not(.sign-in-wall) {
+    display: flex; align-items: center; justify-content: center;
+    box-sizing: border-box; min-height: 100dvh; padding: 32px;
   }
   ${dialog} {
-    --link: ${underLogo(238)};
+    --interface-ink: #0a0a0a;
+    --color-focus: var(--interface-ink);
+    --width: min(1068px, 100vw - 64px);
+    --height: clamp(480px, 100dvh - 64px, 640px);
+    --panel: calc((var(--width) - 28px) / 2);
+    --edge: 36px;
+    --top: 40px;
+    --eye: calc(var(--panel) * .323);
+    --eye-top: calc(var(--top) - 1px);
+    --word: calc(var(--panel) * .254);
+    --word-foot: 64px;
+    --link-foot: 64px;
+    --last-line: calc(64px + .516 * var(--word));
+    --title: 64px;
+    --note: 124px;
+    --row: 68px;
+    --row-text: 22px;
+    --cover: 0 calc(50% + 14px) 0 0;
+    --paper: 0 0 0 calc(50% + 14px);
     position: relative;
     isolation: isolate;
+    flex: none;
     box-sizing: border-box;
-    width: min(440px, 100%);
-    min-height: ${underLogo(388)};
+    width: var(--width);
+    height: var(--height);
     border-radius: 0 !important;
     box-shadow: none;
     background: none !important;
   }
-  @media (max-height: 700px) {
-    ${screen} > div { padding: ${room(238)}; }
-    ${dialog} { --link: ${underLogo(206)}; }
+  ${ON_PHONE} {
+    ${screen} > div:not(.sign-in-wall) { padding: 16px; }
+    ${dialog} {
+      --width: calc(100vw - 32px);
+      --height: max(100dvh - 32px, 544px);
+      --cover-height: calc((var(--height) - 16px) * var(--cover-share, .46));
+      --edge: 24px;
+      --top: 32px;
+      --eye: min(120px, .32 * var(--cover-height));
+      --eye-top: calc(23.5px + env(safe-area-inset-top));
+      --word: min((100vw - 80px) / 3.2, .38 * var(--cover-height));
+      --word-foot: calc(20px + .219 * var(--word));
+      --link-foot: 32px;
+      --last-line: 72px;
+      --title: 44px;
+      --note: 92px;
+      --row: 60px;
+      --row-text: 20px;
+      --cover: 0 0 calc(100% - var(--cover-height)) 0;
+      --paper: calc(var(--cover-height) + 16px) 0 0 0;
+    }
   }
-  ${dialog}::before,
-  ${dialog}::after {
-    position: absolute;
-    top: ${underLogo(0)};
-    left: ${LOGO_LEFT};
-    box-sizing: border-box;
-    height: 48px;
-    pointer-events: none;
-  }
-  /* Inscape's wordmark (inscapeWordmark.css), a little up to stand level with the eye. */
+  @media (max-width: 819px) and (max-height: 700px) { ${dialog} { --cover-share: var(--low-cover-share, .4); } }
   ${dialog}::before {
-    content: 'inscape' / '';
-    width: ${LOGO.width}px;
-    padding-left: 74px;
-    background: url('${EYE}') 0 0 / 60px 48px no-repeat;
-    color: var(--interface-ink);
-    font: 600 32px/42px "Inscape Wordmark", sans-serif;
-    letter-spacing: -0.02em;
+    content: 'inscape';
+    position: absolute; inset: var(--cover);
+    display: flex; align-items: flex-end;
+    box-sizing: border-box;
+    padding: 0 0 calc(var(--word-foot) - .16 * var(--word)) calc(var(--edge) - .0405 * var(--word));
+    background: #000 url('${EYE}') var(--edge) var(--eye-top) / var(--eye) no-repeat;
+    ${HANGING}
+    color: #ebece7;
+    font: 500 var(--word)/1 "Inscape Wordmark", sans-serif;
+    letter-spacing: -.055em;
     white-space: nowrap;
   }
-  /* The iris, which signInEye.js moves. */
+  /* The iris, which signInEye.js moves by a share of the eye. */
   ${dialog}::after {
     content: '';
-    width: 60px;
+    position: absolute; top: var(--eye-top); left: var(--edge);
+    width: var(--eye); aspect-ratio: 5 / 4;
     background: url('${IRIS}') 0 0 / 100% no-repeat;
     translate: var(--eye-x, 0) var(--eye-y, 0);
+    pointer-events: none;
   }
 `;
 
-// The one button is a pill as wide as the logo, or wider where its words need it.
-export const signInButton = button => `
-  ${button} {
-    box-sizing: border-box; width: auto; min-width: var(--button-width, ${LOGO.width}px);
-    height: 44px; padding: 0 var(--button-padding, 26px); border: 0; border-radius: 22px; box-shadow: none;
-    background: var(--button, #ebece7); color: var(--button-ink, #000);
-    font: var(--button-font, 500 15px/20px) "Inscape Wordmark", sans-serif; white-space: nowrap;
+export const signInPaper = paper => `
+  ${paper} {
+    position: absolute; inset: var(--paper); box-sizing: border-box; width: auto; padding: 0;
+    background: #e6e6e3; ${HANGING}
+    color: var(--interface-ink); font-family: "Inscape Wordmark", sans-serif; text-align: right;
   }
-  ${button}:hover:not(:disabled) { background: var(--button-hover, #fff); color: var(--button-ink-hover, #000); }
-  ${button}:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: var(--button-ring, 3px); }
-`;
-// The other way in is only text, though as high as the button for a finger.
-export const TEXT_BUTTON = `
-  --button: transparent; --button-hover: transparent; --button-ink: #b9bab5; --button-ink-hover: #ebece7;
-  --button-width: 0; --button-padding: 16px; --button-font: 400 14px/20px; --button-ring: -4px;
 `;
 
-// The way out for a newcomer, well below.
+// Large type has room beside its last letter, which would show at the edge.
+export const signInTitle = (title, size = 'var(--title)') => `
+  ${title} {
+    position: absolute; top: calc(var(--top) - .106em); right: calc(var(--edge) - .019em); margin: 0;
+    color: var(--interface-ink); font: 400 ${size}/1 "Inscape Wordmark", sans-serif; letter-spacing: -.04em; white-space: nowrap;
+  }
+`;
+
+export const signInNote = note => `
+  ${note} {
+    position: absolute; top: var(--note); left: var(--edge); right: var(--edge); margin: 0;
+    color: var(--interface-ink); font-size: 16px; line-height: 24px; text-wrap: balance;
+  }
+`;
+
+// The ways in are lines of text between rules, each as wide as the paper.
+export const signInRows = rows => `
+  ${rows} {
+    position: absolute; left: var(--edge); right: var(--edge); bottom: calc(var(--last-line) - 1px);
+    display: flex; flex-direction: column; gap: 0; width: auto; margin: 0;
+    border-bottom: 1px solid rgb(0 0 0 / .22);
+  }
+`;
+export const signInRow = row => `
+  ${row} {
+    display: flex; align-items: center; justify-content: flex-end;
+    box-sizing: border-box; width: 100%; height: var(--row); padding: 0;
+    border: 0; border-top: 1px solid rgb(0 0 0 / .22); border-radius: 0; box-shadow: none;
+    background: none; color: rgb(0 0 0 / .8); cursor: pointer;
+    font: 400 var(--row-text)/28px "Inscape Wordmark", sans-serif; letter-spacing: -.015em; white-space: nowrap;
+    transition: padding 160ms ease-out, color 160ms, border-color 160ms;
+  }
+  ${row}:hover:not(:disabled) {
+    padding-right: 6px; border-color: var(--interface-ink); background: none; color: var(--interface-ink); box-shadow: none;
+  }
+  ${row}:active:not(:disabled) { transform: none; }
+  ${row}:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    ${row} { transition: none; }
+    ${row}:hover:not(:disabled) { padding-right: 0; }
+  }
+`;
+
+// The way out for a newcomer, on the word's baseline.
 export const signInLink = link => `
   :is(${link}) {
-    position: absolute; top: var(--link); left: 50%; translate: -50% 0;
-    display: inline-flex; align-items: center; min-height: 44px; margin: 0;
-    color: #858681; font-size: 13px; line-height: 20px; white-space: nowrap; text-decoration: none;
+    position: absolute; right: calc(var(--edge) - .034em); bottom: calc(var(--link-foot) - 17px); margin: 0;
+    color: #5d5d5b; font-size: 14px; line-height: 44px; white-space: nowrap;
+    text-decoration: none; text-underline-offset: 3px;
   }
-  :is(${link}):hover { color: #b9bab5; }
-  :is(${link}):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
+  :is(${link}):hover { color: var(--interface-ink); text-decoration: underline; }
+  :is(${link}):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -6px; }
   :is(${link})[hidden] { display: none; }
 `;

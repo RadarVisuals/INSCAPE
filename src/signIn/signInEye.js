@@ -1,20 +1,17 @@
-import { LOGO } from './signInFrame.js';
-
-// The iris in the sign-in logo looks at the mouse, slowly. On a touch screen
-// it stands still and only glances aside now and then. Reduced motion keeps it
-// where it is drawn. All sizes are in pixels.
-const IRIS = { x: 35.5, y: 17.3 };
+// The iris of the eye on the sign-in cover looks at the mouse, slowly. On a touch
+// screen it stands still and only glances aside now and then. Reduced motion keeps it
+// where it is drawn. The eye has several sizes, so places in it and the iris's steps
+// are shares of its width and height.
+const IRIS = { x: .591, y: .36 };
 // How far it moves at most, so that it stays within the white.
-const REACH = { x: 2.8, y: 1.9 };
+const REACH = { x: .046, y: .039 };
 const NEAR = 300;
 const SLOWNESS_MS = 260;
 const GLANCE_MS = 1100;
 
-// Where the iris goes, measured from where it is drawn, to look at a point
-// measured from the eye's corner.
-export function lookAt(x, y) {
-  const across = x - IRIS.x;
-  const down = y - IRIS.y;
+// Where the iris goes, measured from where it is drawn, to look at a point that lies
+// this many pixels from it.
+export function lookAt(across, down) {
   const far = Math.max(NEAR, Math.hypot(across, down));
   return { x: across / far * REACH.x, y: down / far * REACH.y };
 }
@@ -27,8 +24,8 @@ let stop = null;
 
 const show = () => {
   for (const drawing of document.querySelectorAll(DRAWINGS)) {
-    drawing.style.setProperty('--eye-x', `${iris.x.toFixed(2)}px`);
-    drawing.style.setProperty('--eye-y', `${iris.y.toFixed(2)}px`);
+    drawing.style.setProperty('--eye-x', `${(iris.x * 100).toFixed(2)}%`);
+    drawing.style.setProperty('--eye-y', `${(iris.y * 100).toFixed(2)}%`);
   }
 };
 
@@ -46,7 +43,7 @@ function start() {
     before = now;
     iris.x += (goal.x - iris.x) * share;
     iris.y += (goal.y - iris.y) * share;
-    const there = Math.hypot(goal.x - iris.x, goal.y - iris.y) < .05;
+    const there = Math.hypot(goal.x - iris.x, goal.y - iris.y) < .0005;
     if (there) Object.assign(iris, goal);
     show();
     frame = there ? 0 : requestAnimationFrame(move);
@@ -60,8 +57,8 @@ function start() {
 
   window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
-    const box = document.querySelector('.profile-sign-in__frame')?.getBoundingClientRect() || modalFrame();
-    if (box) look(lookAt(event.clientX - box.left - (box.width - LOGO.width) / 2, event.clientY - box.top - LOGO.top));
+    const at = irisPlace();
+    if (at) look(lookAt(event.clientX - at.x, event.clientY - at.y));
   }, { signal, passive: true });
   document.documentElement.addEventListener('pointerleave', () => look(REST), { signal });
   still.addEventListener('change', () => look(REST), { signal });
@@ -69,7 +66,7 @@ function start() {
   const glance = () => {
     timer = setTimeout(() => {
       const angle = Math.random() * Math.PI;
-      look(lookAt(IRIS.x + Math.cos(angle) * NEAR, IRIS.y + Math.sin(angle) * NEAR));
+      look(lookAt(Math.cos(angle) * NEAR, Math.sin(angle) * NEAR));
       timer = setTimeout(() => { look(REST); glance(); }, GLANCE_MS);
     }, 6000 + Math.random() * 6000);
   };
@@ -85,7 +82,18 @@ function start() {
 // While signing in the landing makes room for other pages, so the modal's own
 // frame has to do then.
 const modalFrame = () => document.querySelector('connect-modal')?.shadowRoot?.querySelector('lukso-modal > div')
-  ?.assignedSlot?.parentElement.getBoundingClientRect();
+  ?.assignedSlot?.parentElement;
+
+function irisPlace() {
+  const frame = document.querySelector('.profile-sign-in__frame') || modalFrame();
+  if (!frame) return null;
+  const box = frame.getBoundingClientRect();
+  const eye = getComputedStyle(frame, '::after');
+  return {
+    x: box.left + parseFloat(eye.left) + IRIS.x * parseFloat(eye.width),
+    y: box.top + parseFloat(eye.top) + IRIS.y * parseFloat(eye.height),
+  };
+}
 
 // The landing and the modal over it share one eye. Returns what lets go of it.
 export function followWithEye() {
