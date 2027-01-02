@@ -348,7 +348,7 @@ export default function useCanvasViewport({ hostRef, area, items, destinations, 
     onGrab.current?.();
   };
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, false,
-    { getOffset, update: updateOffset, onBegin: grab, onEnd: coast, hand: true, touch: false });
+    { getOffset, update: updateOffset, onBegin: grab, onEnd: coast, hand: true, touch: false, surface: '.composition-overview-canvas' });
   cancelPanRef.current = cancelPan;
   const ready = useCallback(() => {
     if (!live.current || !size.current) return false;
