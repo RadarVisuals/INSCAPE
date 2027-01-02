@@ -13,6 +13,7 @@ import InspectorColourPreferences from '../colour/InspectorColourPreferences.jsx
 import './spaceSharedTools.css';
 
 const EditorCellPositionControls = lazy(() => import('../composition/EditorCellPositionControls.jsx'));
+const TextAlignControls = lazy(() => import('../composition/EditorCellPositionControls.jsx').then(module => ({ default: module.TextAlignControls })));
 
 function TransformControls({ id, blocked, linkable, aspect, onLinkChange }) {
   const view = useSpaceView(), { editingBounds } = useCanvasArea();
@@ -132,11 +133,14 @@ export default function SpaceSharedTools({ visible, historyBlocked, requestedSec
   const information = section('Info', <MetadataDockContent />, 'Artwork info');
   const owner = cellContext?.cells.find(cell => cell.members.includes(moduleId));
   const position = owner && section('Position', <Suspense fallback={null}><EditorCellPositionControls key={moduleId} cellId={owner.id} memberIds={[moduleId]} disabled={Boolean(historyBlocked)} /></Suspense>, 'Position in cell', true);
+  const cellsWithText = moduleIds.length > 1 && moduleIds.every(id => cellContext?.cells.some(cell => cell.id === id))
+    && cellContext.cells.some(cell => moduleIds.includes(cell.id) && cell.members.some(id => id.startsWith('text:')));
   const color = source?.color && section('Color', source.color, 'Color', true);
   return <InspectorColourPreferences preference={colourPreference}><div ref={element} className="space-inspector" data-space-inspector key={moduleId || 'selection'}>
     {articleTarget ? <><SharedTextToolsInspectorContent targetId={articleTarget} />{information}</>
       : displayInformation ? information
       : !selected.length ? view.toolSources.get('scape')?.current?.scape?.() || <p className="space-tools-empty">Select something to see its settings.</p>
+      : cellsWithText && !record ? section('Align text', <Suspense fallback={null}><TextAlignControls cellIds={moduleIds} disabled={Boolean(historyBlocked)} /></Suspense>, 'Align text', true)
       : !record ? <p className="space-tools-empty">Select one artwork to edit its settings.</p>
       : source?.cell ? source.cell({ section, requestedSection, request, historyBlocked })
       : record.key === 'texts' && source?.text ? source.text({ transform, color, position, information })

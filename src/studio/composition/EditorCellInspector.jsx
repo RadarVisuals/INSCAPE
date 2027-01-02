@@ -217,7 +217,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div className="space-inspector-tabs" role="tablist" aria-label="Cell settings">{tabs.map(name => <button type="button" key={name} id={`${tabsId}-${name}`} aria-controls={`${tabsId}-panel`} role="tab" aria-selected={shownTab === name} tabIndex={shownTab === name ? 0 : -1}
       onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = tabs.length < 2 || event.key === 'Home' ? 'Cell' : event.key === 'End' ? 'Contents' : shownTab === 'Cell' ? 'Contents' : 'Cell'; setTab(next); document.getElementById(`${tabsId}-${next}`)?.focus(); } }} onClick={() => setTab(name)}>{name}</button>)}</div>
     <div key={shownTab} className="space-inspector-cell-panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${shownTab}`}>
-      {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} showPadding={shownTab === 'Contents'} />}
+      {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} />}
       {shownTab === 'Cell' ? cellTab : contentsTab}
       {shownTab === 'Contents' && <>{section('Color', <>{colour}{outlook}</>, 'Cell appearance')}{effectsSection}{gridSection}</>}
       {(error || failure) && <div className="space-inspector-cell-errors">

@@ -24,7 +24,7 @@ import { setCompositionCellSize, resizeCompositionCell } from './compositionCell
 import { moveCompositionMembers, removeSlideWithWorks } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
 import { addCompositionBentoStrip, moveCompositionBentoCellToEdge } from './compositionBentoEdge.js';
-import { fitCompositionText, setCompositionTextFit } from './compositionTextFit.js';
+import { alignCompositionTexts, fitCompositionText, setCompositionTextFit } from './compositionTextFit.js';
 import { compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells, compositionModuleLimits,
   COMPOSITION_CELL_LIMIT } from './compositionEditorDocument.js';
 
@@ -332,6 +332,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           const next = setCompositionTextFit(value, cellId, id, enabled);
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
+        alignTexts: (value, cellIds, placement, only) => alignCompositionTexts(value, cellIds, placement, options.measureText, only),
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
         cellTile: (value, id, tile) => {
           const next = setCompositionCellTile(value, id, tile);
@@ -357,13 +358,13 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', removeSlide: 'Remove slide', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', fitCanvas: 'Fit canvas to works', resizeFrame: 'Resize canvas', resizeCell: 'Resize Grid cell',
         swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
         addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
-        settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
+        settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents', alignTexts: 'Align text',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
         cellScape: 'Place scape', cellScapeView: 'Frame tile', cellScapeColor: 'Change tile color', cellScapeWork: 'Change what the tile shows' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
-        { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
+        { resizeContents: action !== 'merge', preserveMemberAnchors: ['anchorMembers', 'alignTexts', 'duplicateSlide'].includes(action), moveContents: action !== 'merge' });
     },
     // The maker's own details (identityEdits.js), as one step of this scape's history.
     editIdentity(change) {
