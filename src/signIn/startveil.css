@@ -73,13 +73,13 @@ connect-modal[data-arriving] { --sign-in-shown: 0; }
 .profile-sign-in[data-drawn] .profile-sign-in__room { animation: profile-sign-in-loading 200ms ease-out both; }
 .profile-sign-in[data-waits] .profile-sign-in__room { animation-delay: 1.5s; }
 .profile-sign-in__instead {
-  position: absolute; top: 378px; left: 24px; right: 24px;
+  position: absolute; top: 298px; left: 24px; right: 24px;
   display: grid; justify-items: center; gap: 16px; text-align: center;
 }
 .profile-sign-in p { margin: 0; font-size: 14px; line-height: 20px; text-wrap: balance; }
 /* Only a slow connection gets to see this. */
 .profile-sign-in .profile-sign-in__loading {
-  position: absolute; top: 432px; left: 24px; right: 24px; text-align: center;
+  position: absolute; top: 352px; left: 24px; right: 24px; text-align: center;
   animation: profile-sign-in-loading 300ms 2s both;
 }
 @keyframes profile-sign-in-loading { from { opacity: 0; } }

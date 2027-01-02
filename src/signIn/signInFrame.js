@@ -18,10 +18,10 @@ export const SIGN_IN_DRAWING = [LANDSCAPE, IRIS, GRAIN_PICTURE, SIGN_IN_FONT, WO
 
 // Everything is placed from the middle of the hollow the eye lies in, which is the
 // zero point of both pictures. It is this far under the dialog's top edge.
-export const HOLLOW = 160;
+export const HOLLOW = 120;
 export const underHollow = distance => `${HOLLOW + distance}px`;
 // What stands on the hill ends within this distance, also the code for the phone.
-const HILL = 470;
+const HILL = 430;
 
 const GRAIN = `url('${GRAIN_PICTURE}') 0 0 / calc(128 * var(--device-pixel, 1px))`;
 // Past the edges of the landscape its sky, band and hill go on.
@@ -89,7 +89,7 @@ export const signInFrame = (screen, dialog) => `
 // Inscape's wordmark (inscapeWordmark.css) at the top of the hill.
 export const signInWord = word => `
   ${word} {
-    position: absolute; top: ${underHollow(153)}; left: 0; right: 0; margin: 0;
+    position: absolute; top: ${underHollow(113)}; left: 0; right: 0; margin: 0;
     color: var(--interface-ink); font: 600 46px/1 "Inscape Wordmark", sans-serif; letter-spacing: -0.02em;
     text-align: center; pointer-events: none;
   }
@@ -98,7 +98,7 @@ export const signInWord = word => `
 // The way out for a newcomer, under the two buttons.
 export const signInLink = link => `
   :is(${link}) {
-    position: absolute; top: ${underHollow(340)}; left: 50%; translate: -50% 0;
+    position: absolute; top: ${underHollow(300)}; left: 50%; translate: -50% 0;
     display: inline-flex; align-items: center; min-height: 44px; margin: 0;
     color: var(--interface-ink); font-size: 13px; line-height: 20px; white-space: nowrap;
     text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;

@@ -17,13 +17,16 @@ const MODAL = `
 `;
 
 const CONTENT = `
-  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; padding: ${underHollow(222)} 0 0; }
+  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; padding: ${underHollow(182)} 0 0; }
 `;
 
 // Back and Close stand at the two ends of the hill's first line, so neither step
 // moves the other's button.
 const HEADER = `
-  modal-header { position: absolute; top: ${underHollow(148)}; left: 8px; right: 8px; z-index: 1; }
+  modal-header {
+    position: absolute; top: ${underHollow(108)}; z-index: 1;
+    left: max(8px, 50% - 180px); right: max(8px, 50% - 180px);
+  }
   modal-header > button {
     display: grid; place-items: center; width: 44px; height: 44px;
     --lukso-icon-color: var(--interface-ink);
@@ -47,7 +50,7 @@ const START = `
   lukso-icon[name='puzzle-outline'] { display: none; }
   modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sign-in-note {
-    position: absolute; top: ${underHollow(388)}; left: 24px; right: 24px; margin: 0;
+    position: absolute; top: ${underHollow(348)}; left: 24px; right: 24px; margin: 0;
     color: var(--interface-ink); font-size: 14px; line-height: 20px; text-align: center; text-wrap: balance;
   }
 `;
@@ -56,17 +59,18 @@ const START = `
 // under the eye has room for.
 const QR_CODE = `
   modal-header + div > h2 {
-    position: absolute; top: ${underHollow(149)}; left: 52px; right: 52px; margin: 0;
+    position: absolute; top: ${underHollow(109)}; left: 52px; right: 52px; margin: 0;
     font-size: 18px;
   }
   modal-header + div > .mb-4:not(h2) {
-    position: absolute; top: ${underHollow(176)}; left: 40px; right: 40px; margin: 0;
+    position: absolute; top: ${underHollow(136)}; margin: 0;
+    left: max(40px, 50% - 136px); right: max(40px, 50% - 136px);
     font-size: 13px; line-height: 18px; text-wrap: balance;
   }
   modal-header + div > .overflow-hidden { border-radius: 0; }
   lukso-qr-code { zoom: .7; }
-  @media (min-height: 830px) { lukso-qr-code { zoom: .85; } }
-  @media (min-height: 940px) { lukso-qr-code { zoom: 1; } }
+  @media (min-height: 780px) { lukso-qr-code { zoom: .85; } }
+  @media (min-height: 860px) { lukso-qr-code { zoom: 1; } }
 `;
 
 const BUTTON = `
