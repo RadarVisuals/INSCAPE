@@ -98,7 +98,7 @@ export function scaleCompositionBento(value, area, padding, gap) {
 // into slices; every slice scales by the same factor, except that no slice
 // gets thinner than its share of the smallest cell size. A cell already
 // smaller than that keeps its own size as its floor.
-function edgeMap(cells, from, to, position, length, minimum, oldGap, gap) {
+export function edgeMap(cells, from, to, position, length, minimum, oldGap, gap) {
   const start = from[position], end = start + from[length];
   const edges = [...new Set([start, end, ...cells.flatMap(r => [r[position], r[position] + r[length] + oldGap])])]
     .filter(edge => edge >= start && edge <= end).sort((a, b) => a - b);
