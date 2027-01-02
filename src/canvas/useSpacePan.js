@@ -13,7 +13,12 @@ function belongsToControl(target, host, selector) {
 
 // Space-drag and the Hand tool share one camera gesture. Navigation owns the camera;
 // this gesture retains its cancellation offset and bounded release samples.
-export function isSpaceHandSurface(target, host) {
+// `surface`: what is dragged as a whole, with the links and buttons in it. A
+// press on one of those that does not move is still their click.
+export function isSpaceHandSurface(target, host, surface) {
+  if (surface && host?.contains(target) && target.closest?.(surface)) {
+    return !belongsToControl(target, host, 'input, textarea, select, iframe');
+  }
   if (!host?.contains(target) || belongsToControl(target, host, 'input, textarea, select, a, summary, [contenteditable="true"], [role="textbox"], [role="slider"], [role="menu"], [role="dialog"], [role="toolbar"], [data-space-toolbar], .space-view-controls, [data-canvas-group-tools], [data-space-selection-tools], [data-immersive], iframe')) return false;
   const button = target.closest?.('button');
   if (button && !button.matches('.image-module__canvas, [data-space-selectable], .space-selection__handle')) return false;
@@ -36,7 +41,7 @@ export function spacePanIntent(event, host) {
     || target === host.ownerDocument.body || Boolean(target?.matches?.('[data-space-selectable]')) };
 }
 
-export default function useSpacePan(hostRef, disabled, { getOffset, update, onBegin, onEnd, hand = false, touch = true }) {
+export default function useSpacePan(hostRef, disabled, { getOffset, update, onBegin, onEnd, hand = false, touch = true, surface }) {
   const active = useRef(null), space = useRef(false);
   const suppressedPointer = useRef(null), beforeBegin = useRef(onBegin);
   beforeBegin.current = onBegin;
@@ -49,6 +54,7 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
     window.removeEventListener('pointermove', gesture.move, true);
     window.removeEventListener('pointerup', gesture.up, true);
     window.removeEventListener('pointercancel', gesture.cancel, true);
+    window.removeEventListener('dragstart', gesture.nativeDrag, true);
     gesture.target.removeEventListener('lostpointercapture', gesture.lost);
     if (gesture.target.hasPointerCapture(gesture.id)) gesture.target.releasePointerCapture(gesture.id);
     delete gesture.host.dataset.spacePanning;
@@ -88,7 +94,7 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
   const begin = useCallback(event => {
     const host = hostRef.current;
     if (!touch && event.pointerType === 'touch') return false;
-    if (disabled || !(space.current || hand && isSpaceHandSurface(event.target, host)) || event.button !== 0 || active.current || !host?.contains(event.target)) return false;
+    if (disabled || !(space.current || hand && isSpaceHandSurface(event.target, host, surface)) || event.button !== 0 || active.current || !host?.contains(event.target)) return false;
     event.preventDefault(); event.stopImmediatePropagation();
     beforeBegin.current?.();
     const allowClick = hand && !space.current;
@@ -111,6 +117,8 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
       },
       up: pointer => { if (pointer.pointerId === event.pointerId) finish(false, pointer.timeStamp); },
       cancel: pointer => { if (pointer.pointerId === event.pointerId) finish(true); },
+      // The browser would carry a link or picture away and end the drag.
+      nativeDrag: native => native.preventDefault(),
       lost: pointer => { if (pointer.pointerId === event.pointerId) finish(); },
     };
     active.current = gesture;
@@ -120,8 +128,9 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
     window.addEventListener('pointermove', gesture.move, true);
     window.addEventListener('pointerup', gesture.up, true);
     window.addEventListener('pointercancel', gesture.cancel, true);
+    window.addEventListener('dragstart', gesture.nativeDrag, true);
     return true;
-  }, [disabled, hand, touch, hostRef, finish, update, getOffset]);
+  }, [disabled, hand, touch, surface, hostRef, finish, update, getOffset]);
   useEffect(() => {
     if (disabled) return;
     // Claim camera gestures before React's capture handlers can activate or move

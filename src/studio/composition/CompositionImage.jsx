@@ -45,10 +45,13 @@ function useWakeRelease(live, node, release) {
       if (!node.current?.contains(document.activeElement)) release();
     });
     document.addEventListener('pointerdown', away, true);
+    // In the Gallery the drag keeps the press to itself; its click still comes.
+    document.addEventListener('click', away, true);
     window.addEventListener('keydown', key);
     window.addEventListener('blur', blur);
     return () => {
       document.removeEventListener('pointerdown', away, true);
+      document.removeEventListener('click', away, true);
       window.removeEventListener('keydown', key);
       window.removeEventListener('blur', blur);
     };
@@ -92,7 +95,9 @@ export function CompositionImage({ record, alignment, visible, grain, caption, o
     enter({ artwork, caption, media, live: living, node: node.current, place, grain });
   };
   const click = event => {
-    const travelled = pressTravelled(press.current, { x: event.clientX, y: event.clientY });
+    // A surface around the work that can be dragged (useSpacePan) takes the press,
+    // and lets only a click through that did not move.
+    const travelled = press.current && pressTravelled(press.current, { x: event.clientX, y: event.clientY });
     press.current = null;
     if (live || travelled || event.defaultPrevented) return;
     // On a phone a cell is too small to play in, and an awake work would hold
