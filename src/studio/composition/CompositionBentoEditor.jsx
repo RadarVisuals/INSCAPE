@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Frame, Shrink, Trash2, Plus, Link2, X }
+import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Equal, ExternalLink, Captions, Frame, Shrink, Trash2, Plus, Link2, X }
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
@@ -30,7 +30,7 @@ import { CellPositionButton, TextAlignButton } from './EditorCellPositionControl
 import { compositionModuleWindow, compositionModuleSizeReason, isEmptySpace, CAPTION_LIMIT } from './compositionEditorDocument.js';
 import { compositionBentoDividers, compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
 import { bentoFormatsFor, fitBentoFormat } from './bentoFormats.js';
-import { resizeCompositionBentoFrame, compositionCellAt, fittedCanvasArea, scapeWorkFrames } from './compositionBentoGrid.js';
+import { resizeCompositionBentoFrame, compositionCellAt, compositionCellStrip, fittedCanvasArea, scapeWorkFrames } from './compositionBentoGrid.js';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { moduleEdgeMatch } from '../editor/spaceEdgeSnap.js';
 import { compositionCellDivider, compositionCellResizableSides } from './compositionCellSizing.js';
@@ -456,7 +456,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         return { ...delta, ...Object.fromEntries(Object.entries(canvasMatches).map(([axis, match]) => [axis, match.value - match.start])) };
       };
       let moved = false, accepted = false, unlock, proposal;
-      if (cellId) { context.leaveCell(false); if (!drawing && !keepSelection) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ id: cellId }); }
+      if (cellId) { context.leaveCell(false); if (!drawing && !keepSelection) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ id: cellId, resizes: Boolean(edge) && !drawing }); }
       target.focus({ preventScroll: true }); gestureHost.current = target;
       const started = gestures.beginResize(event, {
         beforeTransforms: previous,
@@ -700,9 +700,10 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const screen = selectedFrame && project(selectedFrame);
   // Several cells at once: their texts can take the same place.
   const chosenCells = view.selection.length > 1 ? context.cells.filter(cell => view.selection.includes(cell.id)) : [];
-  const alignsTexts = chosenCells.length > 1 && chosenCells.length === view.selection.length
-    && chosenCells.some(cell => textsPerSlide(cell).length);
-  const actionPosition = above(screen || (alignsTexts ? project(spaceSelectionBounds(chosenCells.map(cell => compositionModuleWindow(painted, cell.id)))) : null));
+  const several = chosenCells.length > 1 && chosenCells.length === view.selection.length;
+  const alignsTexts = several && chosenCells.some(cell => textsPerSlide(cell).length);
+  const strip = several && compositionCellStrip(composition, chosenCells.map(cell => cell.id));
+  const actionPosition = above(screen || (several ? project(spaceSelectionBounds(chosenCells.map(cell => compositionModuleWindow(painted, cell.id)))) : null));
   const framedWhole = useMemo(() => framedModel && contentRegion(framedModel), [framedModel]);
   const scapeFrame = framedModel && screen && {
     label: 'scape', value: framing.view === SCAPE_FILL ? fillRegion(framedWhole, screen) : framing.view || framedWhole,
@@ -815,6 +816,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
       style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(bentoGround) }}>
       {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
+        const before = compositionModuleWindow(composition, cell.id);
+        const resized = dragging?.id === cell.id || r.width !== before.width || r.height !== before.height;
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
         return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={dragging?.id === cell.id || undefined}
           data-empty-space={isEmptySpace(composition, cell) || undefined}
@@ -875,6 +878,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
               : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
+          {(dragging?.resizes ? resized : several && view.selection.includes(cell.id)) && <span className="composition-bento-cell-size" aria-hidden="true">
+            {Math.round(r.width)} &times; {Math.round(r.height)}</span>}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}
@@ -1004,11 +1009,15 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </>}
             </>}
           </div>}
-          {alignsTexts && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing
+          {several && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing
             && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat"
               data-workflow-palette="editor" role="toolbar" aria-label="Selected cells actions" style={actionPosition} onPointerDown={event => event.stopPropagation()}>
               <span className="editor-object-toolbar-label">{chosenCells.length} cells</span>
-              <TextAlignButton cellIds={chosenCells.map(cell => cell.id)} disabled={blocked} />
+              <button type="button" className="editor-object-toolbar-button" disabled={blocked || !strip}
+                title={strip ? `Share the ${strip.size} out equally; the cells around these stay where they are` : 'Choose cells next to each other in one column or one row'}
+                onClick={() => perform(() => run('equalCells', [chosenCells.map(cell => cell.id)]))}>
+                <Equal aria-hidden="true" />{strip ? `Same ${strip.size}` : 'Same size'}</button>
+              {alignsTexts && <TextAlignButton cellIds={chosenCells.map(cell => cell.id)} disabled={blocked} />}
             </div>}
           {selectedFolder && view.interactionTool === 'select' && !dragging && !previewing && <FolderStrip {...selectedFolder} disabled={blocked}
             onFront={work => perform(() => run('cellScapeWork', [selected.id, work]))} onAdd={() => addToFolder(selectedFolder)}
