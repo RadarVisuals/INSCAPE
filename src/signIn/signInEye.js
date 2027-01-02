@@ -16,6 +16,12 @@ export function lookAt(across, down) {
   return { x: across / far * REACH.x, y: down / far * REACH.y };
 }
 
+// Comes to rest on whole points of the screen, where its edges are sharpest.
+export function onPoints({ x, y }, { width, height }, density = devicePixelRatio) {
+  const whole = (share, size) => Math.round(share * size * density) / (size * density);
+  return { x: whole(x, width), y: whole(y, height) };
+}
+
 const DRAWINGS = '.profile-sign-in, connect-modal';
 const REST = { x: 0, y: 0 };
 const iris = { ...REST };
@@ -24,8 +30,8 @@ let stop = null;
 
 const show = () => {
   for (const drawing of document.querySelectorAll(DRAWINGS)) {
-    drawing.style.setProperty('--eye-x', `${(iris.x * 100).toFixed(2)}%`);
-    drawing.style.setProperty('--eye-y', `${(iris.y * 100).toFixed(2)}%`);
+    drawing.style.setProperty('--eye-x', `${(iris.x * 100).toFixed(3)}%`);
+    drawing.style.setProperty('--eye-y', `${(iris.y * 100).toFixed(3)}%`);
   }
 };
 
@@ -58,7 +64,7 @@ function start() {
   window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
     const at = irisPlace();
-    if (at) look(lookAt(event.clientX - at.x, event.clientY - at.y));
+    if (at) look(onPoints(lookAt(event.clientX - at.x, event.clientY - at.y), at));
   }, { signal, passive: true });
   document.documentElement.addEventListener('pointerleave', () => look(REST), { signal });
   still.addEventListener('change', () => look(REST), { signal });
@@ -89,9 +95,13 @@ function irisPlace() {
   if (!frame) return null;
   const box = frame.getBoundingClientRect();
   const eye = getComputedStyle(frame, '::after');
+  const width = parseFloat(eye.width);
+  const height = parseFloat(eye.height);
   return {
-    x: box.left + parseFloat(eye.left) + IRIS.x * parseFloat(eye.width),
-    y: box.top + parseFloat(eye.top) + IRIS.y * parseFloat(eye.height),
+    x: box.left + parseFloat(eye.left) + IRIS.x * width,
+    y: box.top + parseFloat(eye.top) + IRIS.y * height,
+    width,
+    height,
   };
 }
 

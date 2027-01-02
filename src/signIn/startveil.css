@@ -86,9 +86,8 @@ connect-modal[data-arriving] { --sign-in-shown: 0; }
 .profile-sign-in > .sign-in-wall { z-index: -1; }
 .sign-in-wall canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms ease-out; }
 .sign-in-wall[data-moving] canvas { opacity: 1; }
-/* The grain lies still over the cloth, about as fine as the screen's own points. */
+/* The grain (signInGrain.js) lies still over the cloth, as fine as the screen's own points. */
 .sign-in-wall::after {
-  content: ''; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: .5;
-  background: url('/assets/brand/sign-in-grain.svg') 0 0 / 256px;
+  content: ''; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: .05;
+  background: var(--sign-in-grain, none) 0 0 / var(--sign-in-grain-size);
 }
-@media (min-resolution: 1.5dppx) { .sign-in-wall::after { background-size: 128px; } }

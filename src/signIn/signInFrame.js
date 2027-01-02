@@ -11,10 +11,11 @@ export const SIGN_IN_FONT = '400 16px "Inscape Sora"';
 export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
 
 // What the drawing is made of, and its font.
-const EYE = '/assets/brand/sign-in-eye.svg';
-const IRIS = '/assets/brand/sign-in-iris.svg';
-const GRAIN = '/assets/brand/sign-in-grain.svg';
-export const SIGN_IN_DRAWING = [EYE, IRIS, GRAIN, '500 132px "Inscape Wordmark"'];
+// The eye is a picture four times as large as it is shown, since graphics cards draw the
+// edges of small curves coarsely.
+const EYE = '/assets/brand/sign-in-eye.webp';
+const IRIS = '/assets/brand/sign-in-iris.webp';
+export const SIGN_IN_DRAWING = [EYE, IRIS, '500 132px "Inscape Wordmark"'];
 
 export const ON_PHONE = '@media (max-width: 819px)';
 
@@ -47,7 +48,7 @@ export const signInFrame = (screen, dialog) => `
     --panel: calc((var(--width) - 28px) / 2);
     --edge: 36px;
     --top: 40px;
-    --eye: calc(var(--panel) * .323);
+    --eye: round(var(--panel) * .323, 1px);
     --eye-top: calc(var(--top) - 1px);
     --word: calc(var(--panel) * .254);
     --word-foot: 64px;
@@ -124,14 +125,13 @@ export const signInPaper = paper => `
     background: #e6e6e3; ${HANGING}
     color: var(--interface-ink); font-family: "Inscape Wordmark", sans-serif; text-align: right;
   }
-  /* The wall's grain over all of the cover, with only its lightest points left. The cover has no part left to
-     carry it, so the paper reaches over. */
+  /* The wall's grain (signInGrain.js) over all of the cover, fainter and mostly its light points.
+     The cover has no part left to carry it, so the paper reaches over. */
   ${paper}::before {
     content: ''; position: absolute; z-index: 1; inset: var(--cover-from-paper); pointer-events: none;
-    background: url('${GRAIN}') 0 0 / 256px;
-    filter: brightness(.6) contrast(4); mix-blend-mode: screen; opacity: .15;
+    background: var(--sign-in-grain, none) 0 0 / var(--sign-in-grain-size);
+    filter: brightness(.8) contrast(2.5); mix-blend-mode: screen; opacity: .022;
   }
-  @media (min-resolution: 1.5dppx) { ${paper}::before { background-size: 128px; } }
 `;
 
 // Large type has room beside its last letter, which would show at the edge.

@@ -35,6 +35,8 @@ void main() {
   paint = vec4(screen(vec3(light / 12.)) + (hash(place * size) - .5) / 255., 1.);
 }`;
 
+export { layGrain } from './signInGrain.js';
+
 // Returns what stops it. Throws where WebGL cannot be used.
 export function startCloth(canvas) {
   const shader = startCardShader(canvas, {

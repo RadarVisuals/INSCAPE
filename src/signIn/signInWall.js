@@ -15,8 +15,9 @@ function build() {
   element.setAttribute('aria-hidden', 'true');
   const canvas = element.appendChild(document.createElement('canvas'));
   const built = { element, holder: null, gone: false, stop: null };
-  loadCloth().then(({ startCloth }) => {
+  loadCloth().then(({ startCloth, layGrain }) => {
     if (built.gone) return;
+    void layGrain();
     built.stop = startCloth(canvas);
     element.toggleAttribute('data-moving', true);
   }).catch(error => console.warn('The wall stays still:', error));
