@@ -94,6 +94,19 @@ connect-modal[data-arriving] { --sign-in-shown: 0; }
 .profile-sign-in > .sign-in-wall { z-index: -1; }
 .sign-in-wall canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms ease-out; }
 .sign-in-wall[data-moving] canvas { opacity: 1; }
+/* The empty bento around the panels (signInCells.js), which are twice `--half-down`
+   high (signInFrame.js). Its lines fade far out, and leave room for the cross in the corner. */
+.sign-in-wall__cells {
+  --cross: 37px;
+  --half-down: min(218px, 50dvh - 32px);
+  position: absolute; inset: 0;
+  mask: radial-gradient(circle, #000 900px, transparent 1500px) intersect,
+    radial-gradient(circle at calc(100% - var(--cross)) var(--cross), transparent 26px, #000 44px);
+}
+.sign-in-wall__cells i { position: absolute; border: 1px solid rgb(255 255 255 / .16); }
+@media (max-width: 847px) and (max-height: 553px) { .sign-in-wall__cells { --cross: 16px; } }
+/* On a phone there is no wall to speak of, and in a very low window the panels scroll. */
+@media (max-width: 819px), (max-height: 423px) { .sign-in-wall__cells { display: none; } }
 /* The grain (signInGrain.js) lies still over the cloth, as fine as the screen's own points. */
 .sign-in-wall::after {
   content: ''; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: .05;

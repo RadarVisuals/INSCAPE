@@ -1,6 +1,8 @@
 // The wall behind signing in: one slowly flowing cloth, which never starts again
 // while the landing and LUKSO's modal follow each other. The landing holds it, or the
 // page itself while the modal is open without a landing under it.
+import { buildCells } from './signInCells.js';
+
 const FADE_MS = 200;
 const holders = [];
 let wall = null;
@@ -14,6 +16,7 @@ function build() {
   element.className = 'sign-in-wall';
   element.setAttribute('aria-hidden', 'true');
   const canvas = element.appendChild(document.createElement('canvas'));
+  element.append(buildCells());
   const built = { element, holder: null, gone: false, stop: null };
   loadCloth().then(({ startCloth, layGrain }) => {
     if (built.gone) return;

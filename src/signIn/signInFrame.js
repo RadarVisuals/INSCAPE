@@ -43,11 +43,11 @@ export const signInFrame = (screen, dialog) => `
   ${dialog} {
     --interface-ink: #0a0a0a;
     --color-focus: var(--interface-ink);
-    --width: min(854px, 100vw - 64px);
-    --height: clamp(432px, 100dvh - 64px, 512px);
+    --width: 730px;
+    --height: clamp(360px, 100dvh - 64px, 436px);
     --panel: calc((var(--width) - 22px) / 2);
-    --edge: 29px;
-    --top: 32px;
+    --edge: 25px;
+    --top: 27px;
     --eye: round(var(--panel) * .323, 1px);
     /* The pictures have this much room around the eye, so that no edge is cut off.
        They stand on whole pixels, where their edges are sharpest. */
@@ -57,16 +57,16 @@ export const signInFrame = (screen, dialog) => `
     --eye-above: round(var(--eye-top) - var(--eye-room), 1px);
     --eye-top: var(--top);
     --word: calc(var(--panel) * .254);
-    --word-foot: 51px;
-    --link-foot: 51px;
-    --last-line: calc(51px + .516 * var(--word));
-    --title: 51px;
-    --note: 99px;
-    --note-text: 14px;
+    --word-foot: 43px;
+    --link-foot: 43px;
+    --last-line: calc(43px + .516 * var(--word));
+    --title: 43px;
+    --note: 84px;
+    --note-text: 13px;
     --small-text: 13px;
-    --row: 54px;
-    --row-text: 18px;
-    --drop: 0 5px 8px rgb(0 0 0 / .35), 0 27px 48px rgb(0 0 0 / .55);
+    --row: 46px;
+    --row-text: 15px;
+    --drop: 0 4px 7px rgb(0 0 0 / .35), 0 23px 41px rgb(0 0 0 / .55);
     --cover: 0 calc(50% + 11px) 0 0;
     --paper: 0 0 0 calc(50% + 11px);
     --cover-from-paper: 0 calc(100% + 22px) 0 calc(-100% - 22px);

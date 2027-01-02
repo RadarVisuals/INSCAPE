@@ -48,6 +48,8 @@ const HEADER = `
   modal-header > button[slot='left']::before { content: 'Back'; }
   modal-header > button[slot='left']:hover { text-decoration: underline; text-underline-offset: 3px; }
   modal-header > button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  /* Where the panels come near the corner it moves into the strip of wall beside them. */
+  @media (max-width: 847px) and (max-height: 553px) { modal-header > button[slot='right'] { top: -6px; right: -6px; } }
   ${ON_PHONE} {
     modal-header > button[slot='right'] {
       top: calc(27px + env(safe-area-inset-top)); right: calc(27px + env(safe-area-inset-right));
@@ -67,10 +69,10 @@ const START = `
 // over, so that the code ends where the text does.
 const CODE_EDGE = 46;
 const QR_CODE = `
-  :host { --code-title: 24px; --code-size: 1; }
+  :host { --code-title: 20px; --code-size: 1; }
   ${signInTitle(':host modal-header + div > h2', 'var(--code-title)')}
   modal-header + div > .mb-4:not(h2) {
-    position: absolute; top: calc(var(--top) + 35px); right: var(--edge); width: 240px; margin: 0;
+    position: absolute; top: calc(var(--top) + 30px); right: var(--edge); width: 240px; margin: 0;
     color: var(--interface-ink); font-size: var(--small-text); line-height: 1.45; text-align: right; text-wrap: balance;
   }
   modal-header + div > .overflow-hidden {
@@ -79,7 +81,7 @@ const QR_CODE = `
   }
   lukso-qr-code { zoom: var(--code-size); }
   ${ON_PHONE} {
-    :host { --code-size: .85; }
+    :host { --code-title: 24px; --code-size: .85; }
     modal-header + div > .mb-4:not(h2) { top: calc(var(--top) + 34px); width: 280px; }
   }
 `;
