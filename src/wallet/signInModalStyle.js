@@ -1,10 +1,10 @@
-// Builds LUKSO's sign-in modal into Inscape's landing drawing: the landscape over
-// the whole screen, the eye in its valley, and the word and the buttons on the hill.
+// Builds LUKSO's sign-in modal into Inscape's landing: the same black screen with
+// the logo in the same place, and the buttons under it.
 // The buttons and what they do stay LUKSO's. The sheets join each component's
 // styles before its first instance, so the package stays as it is. If a future
 // version renames an element, that part falls back to LUKSO's own look.
 import {
-  QUIET_PILL, signInFrame, signInLink, signInPill, signInWord, underEye,
+  TEXT_BUTTON, signInButton, signInFrame, signInLink, underLogo,
 } from '../signIn/signInFrame.js';
 
 // The modal shows itself in one go, once all of it is there (signInModalArrival.js).
@@ -19,18 +19,18 @@ const MODAL = `
 `;
 
 const CONTENT = `
-  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; padding: ${underEye(225)} 0 0; }
+  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; padding: ${underLogo(92)} 0 0; }
 `;
 
-// Back and Close stand at the two ends of the hill's first line, so neither step
-// moves the other's button.
+// Back and Close stand at the two ends of the first line under the logo, so
+// neither step moves the other's button.
 const HEADER = `
   modal-header {
-    position: absolute; top: ${underEye(157)}; z-index: 1;
+    position: absolute; top: ${underLogo(57)}; z-index: 1;
     left: max(8px, 50% - 180px); right: max(8px, 50% - 180px);
   }
   modal-header > button {
-    display: grid; place-items: center; width: 44px; height: 44px;
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px;
     --lukso-icon-color: var(--interface-ink);
     cursor: pointer;
   }
@@ -40,42 +40,39 @@ const HEADER = `
   modal-header > button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -2px; }
 `;
 
-// The word and the buttons say enough without LUKSO's purple cube; the title is
-// still read out.
+// The logo and the buttons say enough without LUKSO's purple cube and icons; the
+// title is still read out.
 const START = `
-  ${signInWord('modal-header + div::before')}
-  modal-header + div::before { content: 'inscape' / ''; }
-  modal-header + div { width: min(300px, 100% - 48px); margin: 0 auto; }
-  modal-header + div > div:has(up-modal-button) { gap: 10px; }
-  modal-header + div > img { display: none; }
-  up-modal-button > :is(img, lukso-icon) { display: none; }
-  up-modal-button:not(:first-of-type) { ${QUIET_PILL} }
+  modal-header + div > div:has(up-modal-button) { align-items: center; gap: 10px; }
+  up-modal-button { width: auto; }
+  modal-header + div > img, up-modal-button > :is(img, lukso-icon) { display: none; }
+  up-modal-button:not(:first-of-type) { ${TEXT_BUTTON} }
   modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sign-in-note {
-    position: absolute; top: ${underEye(397)}; left: 24px; right: 24px; margin: 0;
+    position: absolute; top: calc(var(--link) + 44px); left: 24px; right: 24px; margin: 0;
     color: var(--interface-ink); font-size: 14px; line-height: 20px; text-align: center; text-wrap: balance;
   }
 `;
 
-// The title takes the place of the word, and the code is as large as the hill
-// under the eye has room for.
+// The code is as large as the window has room for under the logo.
 const QR_CODE = `
+  modal-header + div { padding-top: 48px; }
   modal-header + div > h2 {
-    position: absolute; top: ${underEye(158)}; left: 52px; right: 52px; margin: 0;
+    position: absolute; top: ${underLogo(66)}; left: 52px; right: 52px; margin: 0;
     font-size: 18px;
   }
   modal-header + div > .mb-4:not(h2) {
-    position: absolute; top: ${underEye(185)}; margin: 0;
+    position: absolute; top: ${underLogo(93)}; margin: 0;
     left: max(40px, 50% - 136px); right: max(40px, 50% - 136px);
     font-size: 14px; line-height: 18px; text-wrap: balance;
   }
-  modal-header + div > .overflow-hidden { margin-top: 3px; border-radius: 0; }
+  modal-header + div > .overflow-hidden { border-radius: 8px; }
   lukso-qr-code { zoom: .7; }
-  @media (min-height: 810px) { lukso-qr-code { zoom: .85; } }
-  @media (min-height: 890px) { lukso-qr-code { zoom: 1; } }
+  @media (min-height: 610px) { lukso-qr-code { zoom: .85; } }
+  @media (min-height: 701px) { lukso-qr-code { zoom: 1; } }
 `;
 
-const BUTTON = signInPill('.btn');
+const BUTTON = signInButton('.btn');
 
 const SHEETS = {
   'lukso-modal': MODAL,
