@@ -22,20 +22,20 @@ const CONTENT = `
   lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; padding: ${underLogo(92)} 0 0; }
 `;
 
-// Back and Close stand at the two ends of the first line under the logo, so
-// neither step moves the other's button.
+// Back and Close stand in the top corners of the window, their crosses and arrows
+// 24px from its edges, or 16px on a phone. The room to press them is larger.
+const corner = (side, edge) => `max(${edge - 10}px, env(safe-area-inset-${side}))`;
+const corners = edge => `top: ${corner('top', edge)}; left: ${corner('left', edge)}; right: ${corner('right', edge)};`;
 const HEADER = `
-  modal-header {
-    position: absolute; top: ${underLogo(57)}; z-index: 1;
-    left: max(8px, 50% - 180px); right: max(8px, 50% - 180px);
-  }
+  modal-header { position: fixed; ${corners(24)} z-index: 1; pointer-events: none; }
+  @media (max-width: 639px) { modal-header { ${corners(16)} } }
   modal-header > button {
     display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px;
-    --lukso-icon-color: var(--interface-ink);
-    cursor: pointer;
+    --lukso-icon-color: #858681;
+    cursor: pointer; pointer-events: auto;
   }
   modal-header > button[slot='right'] { display: var(--sign-in-close, grid); }
-  modal-header > button:hover { background: color-mix(in srgb, var(--interface-ink) 12%, transparent); }
+  modal-header > button:is(:hover, :focus-visible) { --lukso-icon-color: #ebece7; }
   modal-header lukso-icon.cursor-pointer:hover { opacity: 1; }
   modal-header > button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -2px; }
 `;
