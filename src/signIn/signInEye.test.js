@@ -2,24 +2,26 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { lookAt } from './signInEye.js';
 
-// The inside of the white, and the pupil as drawn.
-const WHITE = { x: 34.3, y: 26.1, radius: 46.5 };
-const PUPIL = { x: 57.4, y: 15.9, radius: 12.8 };
+// The round edge of the white and the black ball as drawn, from the hollow's middle.
+const WHITE = { x: 4.7, y: -22.4, radius: 98.8 };
+const BALL = { x: 24.1, y: -19.5, radius: 65.3 };
 
-test('the pupil stays in the eye and in the drawing, wherever it looks', () => {
+test('the ball stays within the white, wherever it looks', () => {
   for (let x = -2000; x <= 2000; x += 40) {
     for (let y = -1200; y <= 1200; y += 40) {
       const moved = lookAt(x, y);
-      const at = { x: PUPIL.x + moved.x, y: PUPIL.y + moved.y };
-      assert.ok(Math.hypot(at.x - WHITE.x, at.y - WHITE.y) + PUPIL.radius < WHITE.radius - 7, `${x},${y}`);
-      assert.ok(at.x > PUPIL.radius && at.y > PUPIL.radius, `${x},${y}`);
+      assert.ok(Math.abs(moved.x) <= 9 && Math.abs(moved.y) <= 6, `${x},${y}`);
+      const across = BALL.x + moved.x - WHITE.x;
+      const down = BALL.y + moved.y - WHITE.y;
+      assert.ok(Math.hypot(across, down) + BALL.radius < WHITE.radius - 3, `${x},${y}`);
     }
   }
 });
 
 test('it looks towards the point', () => {
-  assert.ok(lookAt(34, 900).y > 30);
-  assert.ok(lookAt(-900, 26).x < -35);
-  const nearby = lookAt(35, 27);
-  assert.ok(Math.abs(nearby.x + 23) < 1 && Math.abs(nearby.y - 10) < 1);
+  assert.ok(lookAt(26, 900).y > 5.9);
+  assert.ok(lookAt(-900, -19).x < -8.9);
+  assert.ok(lookAt(900, -19).x > 8.9);
+  const nearby = lookAt(27, -18);
+  assert.ok(Math.hypot(nearby.x, nearby.y) < .1);
 });

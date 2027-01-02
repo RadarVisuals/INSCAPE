@@ -1,117 +1,109 @@
 // Inscape's landing drawing, drawn twice in exactly the same place: by the landing
 // itself, at once, and by LUKSO's sign-in modal once that has loaded and lies over
 // it with the buttons.
-import { asMask } from './together.js';
 
 export const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
 export const NO_PROFILE_YET = 'No Universal Profile yet?';
 
-// The pictures the drawing is made of, and its font.
+// The Welcome page's ground.
 export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
-const STEM = '/assets/brand/sign-in-eye-stem.svg';
-const LETTERS = '/assets/brand/sign-in-letters.svg';
+
+// The pictures the drawing is made of, and its fonts.
+const LANDSCAPE = '/assets/brand/sign-in-landscape.svg';
+const IRIS = '/assets/brand/sign-in-iris.svg';
 const GRAIN_PICTURE = '/assets/noise-samples/grain-inscape.png';
 export const SIGN_IN_FONT = '400 16px "Inscape Sora"';
-export const SIGN_IN_DRAWING = [asMask(SIGN_IN_MARBLE), asMask(STEM), asMask(LETTERS), GRAIN_PICTURE, SIGN_IN_FONT];
+const WORD_FONT = '600 46px "Inscape Wordmark"';
+export const SIGN_IN_DRAWING = [LANDSCAPE, IRIS, GRAIN_PICTURE, SIGN_IN_FONT, WORD_FONT];
 
-const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
-const flat = colour => `linear-gradient(${colour}, ${colour})`;
-export const FRAME_LINE = ink(35);
+// Everything is placed from the middle of the hollow the eye lies in, which is the
+// zero point of both pictures. It is this far under the dialog's top edge.
+export const HOLLOW = 160;
+export const underHollow = distance => `${HOLLOW + distance}px`;
+// What stands on the hill ends within this distance, also the code for the phone.
+const HILL = 470;
+
 const GRAIN = `url('${GRAIN_PICTURE}') 0 0 / calc(128 * var(--device-pixel, 1px))`;
+// Past the edges of the landscape its sky, band and hill go on.
+const beside = (band, hill) => `linear-gradient(#000 ${band}px, #171717 0 ${hill}px, #626262 0)`;
 
-// The dialog's bottom edge is the baseline of the word. The stem and the p are
-// long drawings cut off where they end, so should LUKSO's content ever outgrow the
-// frame, it grows along while the shapes keep their size. The stem stops 34px above the
-// baseline; the dot and the foot of the i are in the drawing of the word.
+// The eye is at 38% of the window, or higher where the window is too low for what
+// stands under it. Lower still, the page scrolls.
 export const signInFrame = (screen, dialog) => `
   ${screen} { height: 100dvh; background: var(--interface-environment); }
-  ${screen} > div { min-height: 100dvh; padding-bottom: 24px; overflow: clip; }
-  ${screen}::before,
+  ${screen} > div {
+    align-items: flex-start;
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding: calc(max(${HOLLOW}px, min(38dvh, 100dvh - ${HILL}px)) - ${HOLLOW}px) 0 0;
+    overflow: clip;
+  }
+  /* Inscape's grain (inscapeGrain.css) over the whole screen, drawing and all, laid
+     twice: here it may show a little more than in the rest of the site. */
   ${screen}::after {
     content: '';
     position: fixed;
     inset: 0;
-    pointer-events: none;
-  }
-  ${screen}::before {
-    z-index: -1;
-    background: ${ink(2)};
-    mask: url('${SIGN_IN_MARBLE}') 50% 50% / cover no-repeat;
-  }
-  /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all, laid
-     twice: here it may show a little more than in the rest of the site. */
-  ${screen}::after {
     z-index: 2000;
     background: ${GRAIN}, ${GRAIN};
+    pointer-events: none;
   }
   ${dialog} {
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
     width: min(440px, 100%);
-    min-height: 582px;
-    padding: 132px 0 64px;
+    min-height: ${underHollow(HILL)};
     border-radius: 0 !important;
     box-shadow: none;
-    background:
-      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) 2px no-repeat,
-      ${flat(FRAME_LINE)} 100% 2px / 2px calc(100% - 14px) no-repeat,
-      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat !important;
+    background: none !important;
   }
   ${dialog}::before,
   ${dialog}::after {
     content: '';
     position: absolute;
-    left: 0;
-    background: var(--interface-ink);
+    z-index: -1;
     pointer-events: none;
   }
   ${dialog}::before {
-    top: 0;
-    bottom: 34px;
-    width: 132px;
-    mask: url('${STEM}') 0 0 / 132px 2400px no-repeat;
+    top: ${underHollow(-1600)};
+    left: calc(50% - 5000px);
+    width: 10000px;
+    height: 6000px;
+    background:
+      url('${LANDSCAPE}') 50% 0 / 4800px 3200px no-repeat,
+      ${beside(1470, 1930)} 0 0 / 50% 100% no-repeat,
+      ${beside(880, 2300)} 100% 0 / 50% 100% no-repeat;
   }
+  /* The iris, which signInEye.js moves. */
   ${dialog}::after {
-    top: calc(100% - 34px);
+    top: ${underHollow(-92)};
+    left: calc(50% - 46px);
     width: 144px;
-    height: 2400px;
-    mask: url('${LETTERS}') 0 0 / 144px 2400px no-repeat;
+    height: 144px;
+    background: url('${IRIS}') 0 0 / 100% no-repeat;
+    translate: var(--eye-x, 0) var(--eye-y, 0);
   }
 `;
 
-// An element in the frame whose two halves lie under the drawing: the marble goes
-// soft up to the frame's line, fading out where that line is open, and the pupil
-// of the eye, which signInEye.js moves.
-export const signInInside = inside => `
-  ${inside}::before,
-  ${inside}::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
-  ${inside}::before {
-    inset: 3px 3px 13px 0;
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    mask: linear-gradient(to right, transparent 130px, #000 170px), linear-gradient(transparent, #000 32px calc(100% - 32px), transparent);
-  }
-  ${inside}::after {
-    top: 3.13px;
-    left: 44.6px;
-    width: 25.54px;
-    height: 25.54px;
-    border-radius: 50%;
-    background: ${ink(60)};
-    translate: var(--eye-x, 0) var(--eye-y, 0);
+// Inscape's wordmark (inscapeWordmark.css) at the top of the hill.
+export const signInWord = word => `
+  ${word} {
+    position: absolute; top: ${underHollow(153)}; left: 0; right: 0; margin: 0;
+    color: var(--interface-ink); font: 600 46px/1 "Inscape Wordmark", sans-serif; letter-spacing: -0.02em;
+    text-align: center; pointer-events: none;
   }
 `;
 
 // The way out for a newcomer, under the two buttons.
 export const signInLink = link => `
   :is(${link}) {
-    position: absolute; top: 380px; left: 50%; translate: -50% 0;
+    position: absolute; top: ${underHollow(340)}; left: 50%; translate: -50% 0;
     display: inline-flex; align-items: center; min-height: 44px; margin: 0;
-    color: var(--color-text-secondary); font-size: 13px; line-height: 20px; white-space: nowrap;
+    color: var(--interface-ink); font-size: 13px; line-height: 20px; white-space: nowrap;
     text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
   }
-  :is(${link}):hover { color: var(--interface-ink); }
+  :is(${link}):hover { text-decoration-thickness: 2px; }
   :is(${link}):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
   :is(${link})[hidden] { display: none; }
 `;

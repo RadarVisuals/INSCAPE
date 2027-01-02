@@ -1,37 +1,34 @@
-// The pupil in the sign-in drawing looks at the mouse, slowly. On a touch screen
+import { HOLLOW } from './signInFrame.js';
+
+// The iris in the sign-in drawing looks at the mouse, slowly. On a touch screen
 // it stands still and only glances aside now and then. Reduced motion keeps it
 // where it is drawn. All sizes are in the drawing's own pixels.
-const EYE = { x: 34.3, y: 26.1 };
-const PUPIL = { x: 57.4, y: 15.9 };
-const REACH = 25.2;
-const NEAR = 140;
+const IRIS = { x: 26, y: -19.5 };
+// How far it moves at most, so that it stays within the white.
+const REACH = { x: 9, y: 6 };
+const NEAR = 240;
 const SLOWNESS_MS = 260;
 const GLANCE_MS = 1100;
 
-// Where the pupil goes, measured from where it is drawn, to look at a point
-// measured from the frame's corner. It keeps the drawn distance to the white, and
-// never leaves the drawing at the top or the left.
+// Where the iris goes, measured from where it is drawn, to look at a point
+// measured from the middle of the hollow.
 export function lookAt(x, y) {
-  const across = x - EYE.x;
-  const down = y - EYE.y;
-  const distance = Math.hypot(across, down) || 1;
-  const reach = REACH * Math.min(1, distance / NEAR);
-  return {
-    x: Math.max(PUPIL.y, EYE.x + across / distance * reach) - PUPIL.x,
-    y: Math.max(PUPIL.y, EYE.y + down / distance * reach) - PUPIL.y,
-  };
+  const across = x - IRIS.x;
+  const down = y - IRIS.y;
+  const far = Math.max(NEAR, Math.hypot(across, down));
+  return { x: across / far * REACH.x, y: down / far * REACH.y };
 }
 
 const DRAWINGS = '.profile-sign-in, connect-modal';
 const REST = { x: 0, y: 0 };
-const pupil = { ...REST };
+const iris = { ...REST };
 let followers = 0;
 let stop = null;
 
 const show = () => {
   for (const drawing of document.querySelectorAll(DRAWINGS)) {
-    drawing.style.setProperty('--eye-x', `${pupil.x.toFixed(2)}px`);
-    drawing.style.setProperty('--eye-y', `${pupil.y.toFixed(2)}px`);
+    drawing.style.setProperty('--eye-x', `${iris.x.toFixed(2)}px`);
+    drawing.style.setProperty('--eye-y', `${iris.y.toFixed(2)}px`);
   }
 };
 
@@ -47,10 +44,10 @@ function start() {
   const move = now => {
     const share = 1 - Math.exp(-Math.min(64, now - before) / SLOWNESS_MS);
     before = now;
-    pupil.x += (goal.x - pupil.x) * share;
-    pupil.y += (goal.y - pupil.y) * share;
-    const there = Math.hypot(goal.x - pupil.x, goal.y - pupil.y) < .05;
-    if (there) Object.assign(pupil, goal);
+    iris.x += (goal.x - iris.x) * share;
+    iris.y += (goal.y - iris.y) * share;
+    const there = Math.hypot(goal.x - iris.x, goal.y - iris.y) < .05;
+    if (there) Object.assign(iris, goal);
     show();
     frame = there ? 0 : requestAnimationFrame(move);
   };
@@ -64,7 +61,7 @@ function start() {
   window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
     const box = document.querySelector('.profile-sign-in__frame')?.getBoundingClientRect() || modalFrame();
-    if (box) look(lookAt(event.clientX - box.left, event.clientY - box.top));
+    if (box) look(lookAt(event.clientX - box.left - box.width / 2, event.clientY - box.top - HOLLOW));
   }, { signal, passive: true });
   document.documentElement.addEventListener('pointerleave', () => look(REST), { signal });
   still.addEventListener('change', () => look(REST), { signal });
@@ -72,7 +69,7 @@ function start() {
   const glance = () => {
     timer = setTimeout(() => {
       const angle = Math.random() * Math.PI;
-      look(lookAt(EYE.x + Math.cos(angle) * NEAR, EYE.y + Math.sin(angle) * NEAR));
+      look(lookAt(IRIS.x + Math.cos(angle) * NEAR, IRIS.y + Math.sin(angle) * NEAR));
       timer = setTimeout(() => { look(REST); glance(); }, GLANCE_MS);
     }, 6000 + Math.random() * 6000);
   };
@@ -104,6 +101,6 @@ export function followWithEye() {
     if (followers) return;
     stop?.();
     stop = null;
-    Object.assign(pupil, REST);
+    Object.assign(iris, REST);
   };
 }
