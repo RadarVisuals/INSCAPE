@@ -87,8 +87,7 @@ function doorPictures(landing, inView) {
   if (!scape) for (const node of landing.querySelectorAll('[data-door]')) {
     const cell = node.closest('[data-cell-group]');
     if (!cell || insideTile(cell)) continue;
-    const front = node.querySelector('.composition-door-edge ~ .composition-door-front');
-    place(node.dataset.door, front || cell, true, node);
+    place(node.dataset.door, cell, true, node);
   }
   return [...places.values()];
 }
@@ -131,10 +130,10 @@ function namePage(prefix, leaves = false) {
   });
   // What does not travel along: a name of its own keeps a part out of the picture
   // around it. On the page that leaves nothing is hidden, as it stays on the
-  // screen as last painted until the other one is in; there the words and the
-  // edges of a door fade out in their place. On the page that arrives they fade
+  // screen as last painted until the other one is in; there the words of
+  // a door fade out in their place. On the page that arrives they fade
   // in once the work is there.
-  const labels = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name')];
+  const labels = [...landing.querySelectorAll('.composition-door-name')];
   const apart = (nodes, kind) => nodes.map((node, index) => {
     name(node, `${prefix}-${kind}-${index}`);
     return `${prefix}-${kind}-${index}`;
