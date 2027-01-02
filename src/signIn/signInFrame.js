@@ -13,7 +13,8 @@ export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
 // What the drawing is made of, and its font.
 const EYE = '/assets/brand/sign-in-eye.svg';
 const IRIS = '/assets/brand/sign-in-iris.svg';
-export const SIGN_IN_DRAWING = [EYE, IRIS, '500 132px "Inscape Wordmark"'];
+const GRAIN = '/assets/brand/sign-in-grain.svg';
+export const SIGN_IN_DRAWING = [EYE, IRIS, GRAIN, '500 132px "Inscape Wordmark"'];
 
 export const ON_PHONE = '@media (max-width: 819px)';
 
@@ -58,6 +59,7 @@ export const signInFrame = (screen, dialog) => `
     --row-text: 22px;
     --cover: 0 calc(50% + 14px) 0 0;
     --paper: 0 0 0 calc(50% + 14px);
+    --cover-from-paper: 0 calc(100% + 28px) 0 calc(-100% - 28px);
     position: relative;
     isolation: isolate;
     flex: none;
@@ -88,6 +90,7 @@ export const signInFrame = (screen, dialog) => `
       --row-text: 20px;
       --cover: 0 0 calc(100% - var(--cover-height)) 0;
       --paper: calc(var(--cover-height) + 16px) 0 0 0;
+      --cover-from-paper: calc(-16px - var(--cover-height)) 0 calc(100% + 16px) 0;
     }
   }
   @media (max-width: 819px) and (max-height: 700px) { ${dialog} { --cover-share: var(--low-cover-share, .4); } }
@@ -121,6 +124,14 @@ export const signInPaper = paper => `
     background: #e6e6e3; ${HANGING}
     color: var(--interface-ink); font-family: "Inscape Wordmark", sans-serif; text-align: right;
   }
+  /* The wall's grain over all of the cover, with only its lightest points left. The cover has no part left to
+     carry it, so the paper reaches over. */
+  ${paper}::before {
+    content: ''; position: absolute; z-index: 1; inset: var(--cover-from-paper); pointer-events: none;
+    background: url('${GRAIN}') 0 0 / 256px;
+    filter: brightness(.6) contrast(4); mix-blend-mode: screen; opacity: .15;
+  }
+  @media (min-resolution: 1.5dppx) { ${paper}::before { background-size: 128px; } }
 `;
 
 // Large type has room beside its last letter, which would show at the edge.
