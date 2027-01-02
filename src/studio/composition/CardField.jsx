@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CARD_TEXTS } from '../../profile/identity/domain/identityEdits.js';
+import { canHide } from './profileTileLayout.js';
 
 // The place in a text under a point on the screen.
 function caretAt(text, { x, y }) {
@@ -29,9 +30,15 @@ function CardTyping({ edit, field, text }) {
   const input = useRef(null);
   const copy = useRef(null);
   const opening = useRef({ own, ...edit });
+  const emptied = useRef(false);
+  // Emptied, a text leaves the card. Otherwise the Universal Profile's would
+  // come back in its place, as if it could not be removed.
+  useLayoutEffect(() => {
+    emptied.current = !value.trim() && Boolean(text) && canHide(field);
+  }, [value, text, field]);
   useLayoutEffect(() => {
     const node = input.current;
-    const { own: typed, point, begin, end } = opening.current;
+    const { own: typed, point, begin, end, hide } = opening.current;
     node.focus({ preventScroll: true });
     // Text of the Universal Profile is there to be replaced.
     if (!typed) node.select();
@@ -40,8 +47,12 @@ function CardTyping({ edit, field, text }) {
       node.setSelectionRange(at, at);
     }
     begin();
-    return end;
-  }, []);
+    // However the field closes, and in the same undo step as the typing.
+    return () => {
+      if (emptied.current) hide(field);
+      end();
+    };
+  }, [field]);
   const type = event => {
     const next = event.target.value.replace(/\s*\n\s*/gu, ' ');
     setValue(next);
@@ -54,11 +65,12 @@ function CardTyping({ edit, field, text }) {
     edit.close(field);
   };
   const hint = `Add ${label}`;
-  // Left empty, visitors get the Universal Profile's text, so that one shows.
-  const shown = value ? '' : text || hint;
+  // The name always shows: left empty, visitors get the Universal Profile's.
+  const official = canHide(field) ? '' : text;
+  const shown = value ? '' : official || hint;
   return <span className="card-typing">
     <span ref={copy} className="card-typing-copy" aria-hidden="true">{value || shown}</span>
-    <textarea ref={input} rows={1} aria-label={hint} placeholder={shown} data-official={text ? '' : undefined} maxLength={max} value={value} spellCheck={false}
+    <textarea ref={input} rows={1} aria-label={hint} placeholder={shown} data-official={official ? '' : undefined} maxLength={max} value={value} spellCheck={false}
       onChange={type} onKeyDown={keyDown} onBlur={() => edit.close(field)} />
   </span>;
 }

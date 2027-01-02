@@ -10,7 +10,7 @@ import { BrandImage } from '../../profile/ProfileCardContent.jsx';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { withCardPicture } from './cardPictures.js';
 import FounderCardControls from './FounderCardControls.jsx';
-import { profileTileLayout, showsFounderCard, showsText } from './profileTileLayout.js';
+import { canHide, profileTileLayout, showsFounderCard, showsText } from './profileTileLayout.js';
 import './profileCardPanel.css';
 
 const TEXTS = [
@@ -79,15 +79,15 @@ export function CardFront({ cell, context, address, disabled, save, onLayout }) 
     setCardField({ cellId: cell.id, field });
   };
   return <div className="card-parts">
-    <p className="space-inspector-muted">Click a text on your card to change it. This changes your card in Inscape,
-      not your Universal Profile.</p>
+    <p className="space-inspector-muted">Click a text on your card to change it, or empty it to take it off.
+      The eye hides it or brings it back. Your Universal Profile stays as it is.</p>
     {ownBranding && <PictureRow label="Logo" note="" media={brand.logo} {...picture('logo')} />}
     <PictureRow label="Picture" note="Beside your name, top left" media={keptAvatarMedia(identity.avatar)} {...picture('avatar')} />
     {ownBranding && <PictureRow label="Name as a picture" note="" media={brand.wordmark} {...picture('wordmark')} />}
     {TEXTS.filter(({ field }) => field !== 'name' || !(ownBranding && brand.wordmark)).map(text =>
       <TextRow key={text.field} label={text.label} note={noteOf(text)} disabled={disabled}
         shown={showsText(layout, text.field)} onOpen={() => open(text.field)}
-        onToggle={text.field === 'name' ? undefined : () => onLayout({ [text.field]: !showsText(layout, text.field) })} />)}
+        onToggle={!canHide(text.field) ? undefined : () => onLayout({ [text.field]: !showsText(layout, text.field) })} />)}
   </div>;
 }
 

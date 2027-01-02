@@ -188,7 +188,7 @@
   background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: inherit; overflow-wrap: inherit; caret-color: var(--ink);
 }
 .composition-profile-card .card-typing textarea::placeholder { color: inherit; opacity: .45; }
-/* Emptied, a text falls back to the Universal Profile's: visitors see that one. */
+/* Emptied, the name falls back to the Universal Profile's: visitors see that one. */
 .composition-profile-card .card-typing textarea[data-official]::placeholder { opacity: .72; }
 .composition-profile-card .visitor-copy [data-card-active] { text-wrap: wrap; outline: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: 6px; border-radius: 1px; }
 .composition-profile-card .visitor-copy [data-card-active], .composition-profile-card .visitor-copy [data-card-active] :is(p, li) { position: relative; }

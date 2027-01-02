@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_PROFILE_TILE_LAYOUT, hasFounderVeil, isValidProfileTileLayout, profileTileLayout, showsFounderCard,
+import { CARD_TEXTS } from '../../profile/identity/domain/identityEdits.js';
+import { canHide, DEFAULT_PROFILE_TILE_LAYOUT, hasFounderVeil, isValidProfileTileLayout, profileTileLayout, showsFounderCard,
   showsFounderMark } from './profileTileLayout.js';
 
 test('a page published with settings the card no longer has still opens, and drops them on its next save', () => {
@@ -53,4 +54,9 @@ test('a founder can turn the founder card off, and it shows when left out', () =
   assert.equal(showsFounderCard(off), false);
   assert.equal(showsFounderCard(DEFAULT_PROFILE_TILE_LAYOUT), true);
   assert.equal(showsFounderCard(undefined), true);
+});
+
+test('every text of the card can be taken off it, except the name', () => {
+  const texts = Object.keys(CARD_TEXTS);
+  assert.deepEqual(texts.filter(field => !canHide(field)), ['name']);
 });
