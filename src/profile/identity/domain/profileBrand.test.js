@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanBrand, emptyBrand, isValidBrand } from './profileBrand.js';
+import { cleanBrand, emptyBrand, isValidBrand, shownCard } from './profileBrand.js';
 
 const image = { url: 'https://api.universalprofile.cloud/ipfs/QmLogo', width: 512, height: 512 };
 
@@ -19,14 +19,31 @@ test('profile details are trimmed, empty rows drop out, and links are checked', 
   assert.equal(isValidBrand({ ...emptyBrand(), extra: 1 }), false);
 });
 
-test('a card has contours or stays still, in the colour of the picture or one of its own', () => {
+test('a card has a gradient or stays still, in the colours of the picture or two of its own', () => {
   const withCard = card => ({ ...emptyBrand(), card });
-  assert.equal(isValidBrand(withCard({ look: 'contours', colour: 'picture' })), true);
+  const own = { look: 'gradient', colour: '#7a2cff', second: '#0B0A14' };
+  assert.equal(isValidBrand(withCard({ look: 'gradient', colour: 'picture' })), true);
+  assert.equal(isValidBrand(withCard(own)), true);
+  assert.deepEqual(cleanBrand(withCard(own)).card, own);
+  assert.deepEqual(shownCard(own), own);
+  assert.equal(isValidBrand(withCard({ ...own, second: 'black' })), false);
+  assert.equal(isValidBrand(withCard({ ...own, colour: 'picture' })), false);
   assert.equal(isValidBrand(withCard({ look: 'still', colour: '#7a2cff' })), true);
   assert.equal(isValidBrand(withCard({ look: 'plasma', colour: 'picture' })), false);
   assert.equal(isValidBrand(withCard({ look: 'contours', colour: 'purple' })), false);
   assert.deepEqual(cleanBrand(withCard({ look: 'still', colour: 'picture' })).card, { look: 'still', colour: 'picture' });
   assert.equal(Object.hasOwn(cleanBrand(emptyBrand()), 'card'), false);
+});
+
+test('a card saved with contour lines still opens, and shows the gradient', () => {
+  const lines = [{ look: 'contours', colour: 'picture' }, { look: 'contours', colour: '#7a2cff' }];
+  for (const card of lines) {
+    assert.equal(isValidBrand({ ...emptyBrand(), card }), true);
+    assert.equal(isValidBrand({ ...emptyBrand(), card: shownCard(card) }), true);
+    assert.equal(shownCard(card).look, 'gradient');
+  }
+  assert.match(shownCard(lines[1]).second, /^#[0-9a-f]{6}$/u);
+  assert.equal(shownCard(undefined), undefined);
 });
 
 test('the index in the folders follows the card until it has a background of its own', () => {

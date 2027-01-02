@@ -1,12 +1,13 @@
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
-import { showsFounderCard, showsFounderMark } from './profileTileLayout.js';
+import { FOUNDER_PAIR } from './cardGround.js';
+import { showsFounderCard, showsFounderMark, shownFounderLook } from './profileTileLayout.js';
 
 const FOUNDER_LOOKS = [
   { value: 'ink', label: 'Ink' },
   { value: 'plasma', label: 'Plasma' },
   { value: 'lava', label: 'Lava' },
   { value: 'picture', label: 'Picture' },
-  { value: 'contours', label: 'Contour lines' },
+  { value: 'gradient', label: 'Gradient' },
 ];
 const FOUNDER_COLOURS = [
   { value: 'picture', label: 'From picture' },
@@ -17,11 +18,11 @@ const FOUNDER_COLOURS = [
 // ends its own step just after the press.
 export default function FounderCardControls({ layout: chosen, store, disabled, emblem, onChange }) {
   const layout = { founderLook: 'ink', founderStrength: 50, founderTempo: 50, founderColours: 'picture',
-    founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...chosen };
+    ...FOUNDER_PAIR, ...chosen, founderLook: shownFounderLook(chosen?.founderLook) };
   const set = change => onChange(change);
-  // The contour lines have one colour and one pace.
-  const lines = layout.founderLook === 'contours';
-  const ownColours = [['founderAccent', 'Main colour'], ...(lines ? [] : [['founderSecond', 'Second colour']])];
+  // The gradient is only its two colours.
+  const gradient = layout.founderLook === 'gradient';
+  const ownColours = [['founderAccent', 'Main colour'], ['founderSecond', 'Second colour']];
   const select = (label, key, options) => <div className="space-inspector-row"><span>{label}</span>
     <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label={`Profile tile ${label.toLowerCase()}`}
       value={layout[key]} options={options} disabled={disabled} onChange={value => set({ [key]: value })} /></div>;
@@ -51,8 +52,8 @@ export default function FounderCardControls({ layout: chosen, store, disabled, e
               onFocus={() => store.beginHistoryGroup()} onBlur={() => store.endHistoryGroup()}
               onChange={event => set({ [key]: event.target.value })} />)}
         </div></div>}
-      {!lines && slider('Background strength', 'founderStrength')}
-      {!lines && slider('Tempo', 'founderTempo')}
+      {!gradient && slider('Background strength', 'founderStrength')}
+      {!gradient && slider('Tempo', 'founderTempo')}
     </>}
   </>;
 }

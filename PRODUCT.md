@@ -74,8 +74,8 @@ draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
 what they say, or beside it on a wide tile. Both stand on the card's bottom
 line. It picks its own text sizes, in fixed steps by the size of its tile, and lets go of the least important line where the words do not fit. On a
-phone it keeps the shape of its tile, from a low card to at most a square. Every card may have one quiet movement: slow
-contour lines in one colour, from the profile picture or chosen by the maker.
+phone it keeps the shape of its tile, from a low card to at most a square. Every card may have one quiet movement: two
+colours slowly flowing into each other, in quiet tones from the profile picture or chosen by the maker. The words stay readable on any two colours.
 A founder's card can have a moving background of its own instead, and carries
 a small founder mark at its bottom left, each with its own switch. In Studio the maker types on the card itself: a click on a text changes it, a click on a
 picture replaces it, and an empty part shows a faint line that only the maker sees. This changes the card in

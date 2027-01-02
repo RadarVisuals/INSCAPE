@@ -63,7 +63,8 @@ import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
 import { useProfilePageScale } from './profilePageScale.js';
-import { cardTurnPlace, hasFounderVeil } from './profileTileLayout.js';
+import { cardInk } from './cardGround.js';
+import { cardTurnPlace } from './profileTileLayout.js';
 import { inscapeDesignation } from '../../profile/identity/ownBranding.js';
 import { useCurrentChoice, useLibraryChoice } from '../editor/libraryChoiceContext.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
@@ -885,8 +886,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           {naming === cell.id && !blocked && <FolderName name={context.folderAt(cell.id)?.name || ''} fontSize={DOOR_NAME * view.scale}
             onSave={name => renameFolder(cell.id, name)} onClose={() => { setNaming(null); hostRef.current?.focus({ preventScroll: true }); }} />}
           {cell.tile === 'profile' && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
-            ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
-              : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
+            ink={cardInk({ card: composition.identityPresentation?.brand?.card, layout: cell.profileLayout,
+              founder: inscapeDesignation(view.profileAddress), overPicture: cell.members.some(id => id.startsWith('image:')),
+              cellInk: profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround) })}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
           {(dragging?.resizes ? resized : several && view.selection.includes(cell.id)) && <span className="composition-bento-cell-size" aria-hidden="true">
             {Math.round(r.width)} &times; {Math.round(r.height)}</span>}

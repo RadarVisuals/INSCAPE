@@ -1,0 +1,10 @@
+/* Behind the words of a card: two colours slowly flowing into each other
+   (CardGradient.jsx). The same colours stand still under the canvas, for
+   where no shader can draw. */
+.card-gradient { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.card-gradient canvas { display: block; width: 100%; height: 100%; }
+/* The founder mark's faint print would be lost on a colour. */
+.card-gradient ~ .profile-card-foot .inscape-founder { --foil-print: linear-gradient(var(--soft), var(--soft)); }
+/* The quieter words, strong enough to read on every colour
+   (QUIET_INK in cardGradientColours.js). */
+.composition-profile-card[data-gradient] { --soft: color-mix(in srgb, var(--ink) 86%, transparent); }

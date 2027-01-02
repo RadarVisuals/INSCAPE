@@ -27,7 +27,7 @@ import { DEFAULT_PROFILE_TILE_LAYOUT } from '../../studio/composition/profileTil
 
 function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
-  draft.identityPresentation.brand = { ...emptyBrand(), card: { look: 'contours', colour: '#7a2cff' }, colours: 210 };
+  draft.identityPresentation.brand = { ...emptyBrand(), card: { look: 'gradient', colour: '#7a2cff', second: '#0b0a14' }, colours: 210 };
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
   const bento = createStudioComposition('grid');
@@ -70,7 +70,7 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(JSON.stringify(file).match(/"tile":"profile"/gu)?.length, 1, 'the profile card cell is kept');
   const layouts = file.compositions.flatMap(item => item.layers).map(layer => layer.cell?.profileLayout).filter(Boolean);
   assert.deepEqual(layouts, [{ ...DEFAULT_PROFILE_TILE_LAYOUT, title: false, founderTempo: 75 }], 'the profile tile layout is kept');
-  assert.deepEqual(file.identityPresentation.brand.card, { look: 'contours', colour: '#7a2cff' }, 'the look of the card is kept');
+  assert.deepEqual(file.identityPresentation.brand.card, { look: 'gradient', colour: '#7a2cff', second: '#0b0a14' }, 'the look of the card is kept');
   assert.equal(JSON.stringify(file).match(/"tile":"elsewhere"/gu)?.length, 1, 'the Elsewhere cell is kept');
   assert.deepEqual(Object.keys(file.assets[0]).sort(), ['attributes', 'collectionName', 'contract', 'creators', 'description', 'id', 'name', 'standard', 'tokenId']);
   const main = file.compositions.find(item => item.id === 'composition:main');
