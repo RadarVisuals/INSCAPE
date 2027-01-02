@@ -4,6 +4,8 @@ import { slideOf } from '../studio/composition/cellSlides.js';
 import { compositionModuleWindow } from '../studio/composition/compositionEditorDocument.js';
 import { compositionReadingOrder } from '../studio/composition/compositionResponsiveImages.js';
 
+export { folderIds, folderIn } from '../publication/domain/compositionLinks.js';
+
 // A tile of the Profile page that shows a scape is a door to it, and that scape a
 // folder, once the maker puts one of its works on the tile (the cell's
 // `scapeWork`). Otherwise the tile shows the scape, and opens it as a work.
@@ -28,11 +30,6 @@ export function doorWork(draft, chosen) {
   if (!chosen) return null;
   return doorWorks(draft).find(work => work.id === chosen) || leadingWork(draft);
 }
-
-// Where a cell of the Profile page leads: a folder, which is a scape with one of
-// its works on the tile. Also while it is empty.
-export const folderIn = (page, cell) => cell.scapeWork ? cellScape(page, cell)?.source.compositionId || null : null;
-export const folderIds = page => (page?.cells || []).map(cell => folderIn(page, cell)).filter(Boolean);
 
 export const worksLabel = count => `${count} ${count === 1 ? 'work' : 'works'}`;
 

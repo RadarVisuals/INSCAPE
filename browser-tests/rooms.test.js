@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { seesWork } from './sight.js';
 import { openStage } from './stage.js';
@@ -44,6 +45,7 @@ test('visitors go into a folder and through the Gallery', () => stage.play('fold
   await seesWork(computer, blue);
   await computer.getByRole('button', { name: /^all scapes$/iu }).click();
   await seesWork(computer, blue, ON_CARD);
+  assert.equal(await computer.getByRole('button', { name: /^open folder/iu }).count(), 0, 'a folder is only on the Profile page');
 
   const phone = await phoneVisitor();
   await phone.goto(linkTo(origin));

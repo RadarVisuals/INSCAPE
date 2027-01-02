@@ -28,7 +28,7 @@ Use these words everywhere, in the buttons and in the code:
 | --- | --- |
 | **Scape** | What you make in the studio: assets, text and shapes in layers on a canvas |
 | **Draft** | A scape saved locally in the browser |
-| **Published** | A scape that is in the Gallery |
+| **Published** | A scape that is online: in the Gallery, or as the Profile page or a folder on it |
 | **Exhibition** | Not built yet: a scape in which published works hang, to walk along in the Gallery |
 | **Canvas** | The surface on which you build a scape |
 | **My Inscape** | The owner's home button: back to your own space |
@@ -91,7 +91,7 @@ along the works and Enter opens one.
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
 It has two levels:
-- *Grid*: the archive, every published scape at a glance.
+- *Grid*: the archive, every published scape at a glance. The Profile page and the folders on it are not among them.
 - *Work*: step into a work and it fills the screen, uncropped, over the grid,
   softened into black. Its information opens at the left and never changes the
   size of the work: title, maker, description, attachments (a Writing text, later music and more),

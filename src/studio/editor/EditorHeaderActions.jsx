@@ -10,7 +10,7 @@ export default function EditorHeaderActions({ saveState, publicationState, dirty
     <div role="status" aria-label={saveState || undefined} className="editor-save-status"
       title={saveState && !saveFailed ? 'Only on this computer. Make a backup to move it.' : undefined} data-dirty={dirty || undefined}>
       <span>{saveFailed && <CircleAlert aria-hidden="true" />}{saveState}</span>
-      {publicationState === 'Published in Gallery' && <span>{publicationState}</span>}
+      {publicationState === 'Published' && <span>{publicationState}</span>}
       {publicationState === NEWER_ONLINE && <span title="Published from another browser or computer. Go to Studio to use it.">{publicationState}</span>}
     </div>
     <StudioHeaderTools>

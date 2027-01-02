@@ -11,7 +11,7 @@ const resolved = { status: 'RESOLVED', address: profile, document };
 test('only a verified matching publication authorizes a Gallery handoff', () => {
   assert.deepEqual(spacePublicationState(resolved, profile, work), {
     published: true,
-    label: 'Published in Gallery',
+    label: 'Published',
   });
   for (const resolution of [
     { ...resolved, status: 'STALE' },
