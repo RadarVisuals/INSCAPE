@@ -10,7 +10,7 @@ import { BrandImage } from '../../profile/ProfileCardContent.jsx';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { withCardPicture } from './cardPictures.js';
 import FounderCardControls from './FounderCardControls.jsx';
-import { founderLookOf, profileTileLayout, showsFounderCard, showsText } from './profileTileLayout.js';
+import { profileTileLayout, showsFounderCard, showsText } from './profileTileLayout.js';
 import './profileCardPanel.css';
 
 const TEXTS = [
@@ -95,19 +95,6 @@ export function CardLook({ cell, store, address, disabled, save, onLayout }) {
   const { brand } = store.getComposition().identityPresentation;
   return <CardGroundControls layout={profileTileLayout(cell)} card={brand?.card} {...{ store, address, disabled }} emblem onLayout={onLayout}
     onCard={card => save(presentation => withBrand(presentation, { card }))} />;
-}
-
-// The background of the index in every folder: that of the card, or its own.
-export function IndexLook({ cardLayout, store, address, disabled, save }) {
-  const { brand } = store.getComposition().identityPresentation, own = brand?.index;
-  const keep = index => save(presentation => withBrand(presentation, { index }));
-  const change = part => keep({ ...own, ...part });
-  return <>
-    <label className="space-inspector-check"><input type="checkbox" checked={!own} disabled={disabled}
-      onChange={event => keep(event.target.checked ? null : { ...founderLookOf(cardLayout), ...(brand?.card && { card: brand.card }) })} />
-      Same as your profile card</label>
-    {own && <CardGroundControls layout={own} card={own.card} {...{ store, address, disabled }} onLayout={change} onCard={card => change({ card })} />}
-  </>;
 }
 
 // What moves behind the words: a founder's own background, or the quiet

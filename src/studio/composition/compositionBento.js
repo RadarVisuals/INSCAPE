@@ -98,7 +98,7 @@ export function scaleCompositionBento(value, area, padding, gap) {
 // into slices; every slice scales by the same factor, except that no slice
 // gets thinner than its share of the smallest cell size. A cell already
 // smaller than that keeps its own size as its floor.
-function edgeMap(cells, from, to, position, length, minimum, oldGap, gap) {
+export function edgeMap(cells, from, to, position, length, minimum, oldGap, gap) {
   const start = from[position], end = start + from[length];
   const edges = [...new Set([start, end, ...cells.flatMap(r => [r[position], r[position] + r[length] + oldGap])])]
     .filter(edge => edge >= start && edge <= end).sort((a, b) => a - b);
@@ -244,6 +244,14 @@ export function setCompositionCellSingleLine(value, id, singleLine) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
   if (typeof singleLine !== 'boolean') throw new Error('Choose whether to keep text on one line.');
   return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, singleLine } : cell) };
+}
+
+// Whether a cell may share a line with another one on a phone.
+export function setCompositionCellPhoneHalf(value, id, half) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  if (typeof half !== 'boolean') throw new Error('Choose whether the cell is half as wide on a phone.');
+  const columns = half ? 1 : 2;
+  return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, mobile: { ...cell.mobile, columns } } : cell) };
 }
 
 // An image its maker dragged to a place in its frame follows a new alignment again.

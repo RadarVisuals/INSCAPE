@@ -6,11 +6,11 @@ import { resolvePresentationSource } from '../../gallery/presentationSources.js'
 import '../../gallery/compositionOverview.css';
 import './compositionDocument.css';
 import { canvasColor } from './scapeColors.js';
-import { DOOR_PEEK, doorCrop, doorEdges } from './doorFraming.js';
+import { doorCrop } from './doorFraming.js';
 import { inkOn } from '../../ui/colorContrast.js';
 import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
-import { canHaveDoor, doorWork, doorWorks, usePageDoors, worksLabel } from '../../profile/doors.js';
+import { doorWork, doorWorks, usePageDoors, worksLabel } from '../../profile/doors.js';
 import { CompositionImage } from './CompositionImage.jsx';
 
 // A scape on a tile can show tiles itself. Two deep is as far as the eye
@@ -32,9 +32,8 @@ export const ScapePicture = memo(function ScapePicture({ entry, view, color }) {
   </div>;
 });
 
-// A folder as one of its works, with its name under it and, when it holds more,
-// the edges of a stack behind it. The name lies on the colour of the tile, so it
-// reads on any colour and over any work.
+// A folder as one of its works, with its name under it. The name lies on the
+// colour of the tile, so it reads on any colour and over any work.
 // Previews without a `label` size show the work alone; an empty folder has none.
 // The size of that name, in pixels at the page's own size.
 export const DOOR_NAME = 20;
@@ -42,16 +41,14 @@ export const doorSize = label => `min(${label}px, 10cqw)`;
 function DoorPicture({ entry, work, view, color, label }) {
   const { name, draft } = entry;
   const framed = useMemo(() => work && { ...work, artwork: { ...work.artwork, crop: doorCrop(work, view) } }, [work, view]);
-  const ground = color || canvasColor(draft), count = doorWorks(draft).length, edges = label > 0 ? doorEdges(count) : 0;
+  const ground = color || canvasColor(draft);
   return <div className="composition-door" data-door={entry.id}
-    style={{ '--door-size': doorSize(label), '--door-peek': `${DOOR_PEEK}em`, '--door-edges': edges,
+    style={{ '--door-size': doorSize(label),
       ...(ground && { '--door-ground': ground, '--door-ink': inkOn(ground), '--door-veil': '100%' }) }}>
-    {Array.from({ length: edges }, (_, index) => <span key={index} className="composition-door-edge" style={{ '--edge': index }} />)}
-    <div className="composition-door-front">
-      <span className="composition-door-ground" data-door-ground />
-      {framed && <CompositionImage record={framed} decorative />}
-      {label > 0 && <p className="composition-door-name">{name}{'\u00a0'}<ArrowRight aria-hidden="true" /><small>{worksLabel(count)}</small></p>}
-    </div>
+    <span className="composition-door-ground" data-door-ground />
+    {framed && <CompositionImage record={framed} decorative />}
+    {label > 0 && <p className="composition-door-name">{name}{'\u00a0'}<ArrowRight aria-hidden="true" />
+      <small>{worksLabel(doorWorks(draft).length)}</small></p>}
   </div>;
 }
 
@@ -65,7 +62,7 @@ export default function ScapeTile({ link, view, color, work: chosen, label }) {
   if (!entry) return presentation?.snapshot?.loading ? null : <p className="composition-scape-missing">This scape is not available.</p>;
   return <TileDepth.Provider value={depth + 1}>
     <div className="composition-scape-tile" data-scape-tile={entry.id}>
-      {work || chosen && canHaveDoor(entry.draft) ? <DoorPicture entry={entry} work={work} view={view} color={color} label={label} />
+      {chosen ? <DoorPicture entry={entry} work={work} view={view} color={color} label={label} />
         : <ScapePicture entry={entry} view={chosen ? null : view} color={color} />}
     </div>
   </TileDepth.Provider>;

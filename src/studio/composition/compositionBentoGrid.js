@@ -23,12 +23,33 @@ export function fitCompositionCanvas(value) {
   const area = fittedCanvasArea(value);
   return area ? { ...value, canvas: { ...value.canvas, area } } : value;
 }
-// Two cells trade places; their contents travel with them.
-export function swapCompositionBentoCells(value, id, other) {
-  const a = compositionModuleWindow(value, id), b = compositionModuleWindow(value, other);
-  if (id === other || ![id, other].every(cell => value.cells.some(item => item.id === cell)) || !a || !b)
-    throw new Error('Choose two available cells.');
-  return applyCompositionBentoFrames(value, [{ id, ...b }, { id: other, ...a }]);
+// The cells of one column or one row, side by side, in the order they lie. Only such
+// a strip can share its room out again without moving a cell outside it.
+export function compositionCellStrip(value, ids) {
+  const frames = compositionCellFrames(value).filter(frame => ids.includes(frame.id));
+  if (frames.length < 2 || frames.length !== ids.length) return null;
+  const { gap } = compositionBentoSettings(value), near = (a, b) => Math.abs(a - b) < 1;
+  for (const [position, size, across, thickness] of [['top', 'height', 'left', 'width'], ['left', 'width', 'top', 'height']]) {
+    const strip = frames.toSorted((a, b) => a[position] - b[position]), [first] = strip;
+    if (strip.every((frame, index) => near(frame[across], first[across]) && near(frame[thickness], first[thickness])
+      && (!index || near(frame[position], strip[index - 1][position] + strip[index - 1][size] + gap))))
+      return { position, size, gap, frames: strip };
+  }
+  return null;
+}
+// Every cell of the strip as high, or as wide, as the others. What does not
+// divide evenly goes to the first cells, one pixel each.
+export function equalizeCompositionCells(value, ids) {
+  const strip = compositionCellStrip(value, ids);
+  if (!strip) throw new Error('Choose cells next to each other in one column or one row.');
+  const { position, size, gap, frames } = strip, count = frames.length, [first] = frames, last = frames.at(-1);
+  const room = Math.round(last[position] + last[size] - first[position] - gap * (count - 1));
+  let at = first[position];
+  return applyCompositionBentoFrames(value, frames.map((frame, index) => {
+    const next = { ...frame, [position]: at, [size]: Math.floor(room / count) + (index < room % count ? 1 : 0) };
+    at += next[size] + gap;
+    return next;
+  }));
 }
 // The cell under a point, so a dragged cell knows where it would land.
 export const compositionCellAt = (value, point) => compositionCellFrames(value).find(r => point.x >= r.left

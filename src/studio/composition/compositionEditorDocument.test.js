@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { validCompositionEditorDocument as validComposition, projectCompositionEditorDocument as projectComposition, restoreCompositionEditorDocument as restoreComposition } from './compositionEditorDocument.js';
 import { createCompositionExample } from './compositionExample.js';
 import { createCompositionEditorDocument, compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells,
-  compositionResponsiveLayout } from './compositionEditorDocument.js';
+  phoneNeighbour, compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { setCompositionCellMemberAnchor, setCompositionCellClip } from './compositionBento.js';
 import { compositionMemberAnchor, editorCellPreviewTransforms } from './editorCellGeometry.js';
 import { fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
@@ -387,6 +387,35 @@ test('two half-row cells retain positive widths inside a valid tiny authored can
   }
   assert.ok(layout.cells[0].frame.left + layout.cells[0].frame.width <= layout.cells[1].frame.left);
   assert.deepEqual(value, before);
+});
+
+test('on a phone two half-width cells share a line at one height, and one alone keeps the full width', () => {
+  const value = responsiveImages();
+  const half = ids => value.cells.forEach(cell => { cell.mobile.columns = ids.includes(cell.id) ? 1 : 2; });
+  const reading = compositionResponsiveLayout(value, 390).cells.map(cell => cell.id);
+  const [first, second, third] = reading.slice(1);
+  half([first, second, third]);
+  assert.equal(validComposition(value), true);
+  const layout = compositionResponsiveLayout(value, 390), frame = id => layout.windows[id];
+  assert.equal(frame(first).top, frame(second).top);
+  assert.equal(frame(first).height, frame(second).height);
+  assert.ok(Math.abs(frame(second).left - frame(first).width - layout.gap) < .001);
+  assert.ok(Math.abs(frame(second).left + frame(second).width - layout.width) < .001);
+  assert.equal(frame(third).width, layout.width, 'the third has no neighbour');
+  assert.ok(frame(third).top >= frame(first).top + frame(first).height);
+  assert.equal(phoneNeighbour(value, first), second);
+  assert.equal(phoneNeighbour(value, second), first);
+  assert.equal(phoneNeighbour(value, third), undefined);
+});
+
+test('on a phone the profile card keeps a low shape and is never taller than a square', () => {
+  const value = responsiveImages(), card = value.cells.find(cell => cell.id === 'shape:header');
+  card.tile = 'profile'; card.members = [];
+  const height = (width, tall) => compositionResponsiveLayout(
+    withCompositionModuleWindow(value, card.id, { left: 0, top: 0, width, height: tall }), 390).windows[card.id].height;
+  assert.equal(height(535, 208), 200);
+  assert.equal(height(400, 300), 292.5);
+  assert.equal(height(300, 900), 390);
 });
 
 test('a phone opens with the profile text unless the maker set the order by hand', () => {

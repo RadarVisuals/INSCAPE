@@ -1,14 +1,16 @@
 import { Fragment, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Frame, Shrink, Trash2, Plus, Link2, X }
+import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Equal, ExternalLink, Captions, Frame, GalleryVertical, Shrink, Trash2, Plus, Link2, X }
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
-import { doorWork, doorWorks, folderIds, PageDoors, worksLabel } from '../../profile/doors.js';
+import { doorWork, folderIds, worksLabel } from '../../profile/doors.js';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+import EditorFolderMenu from './EditorFolderMenu.jsx';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
 import { contentRegion, fillRegion, panRegion, SCAPE_FILL, zoomRegion } from './scapeFraming.js';
-import { DOOR_FIT, DOOR_PEEK, doorCrop, doorEdges } from './doorFraming.js';
+import { DOOR_FIT, doorCrop } from './doorFraming.js';
 import { panImageCrop, zoomImageCrop } from '../image/imageFraming.js';
 import { paintedArtworkMedia } from '../image/ImageArtwork.jsx';
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
@@ -26,15 +28,17 @@ import { isProfilePage, profilePageLines } from './profilePage.js';
 import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
-import { CellPositionButton } from './EditorCellPositionControls.jsx';
+import { CellPositionButton, TextAlignButton } from './EditorCellPositionControls.jsx';
 import { compositionModuleWindow, compositionModuleSizeReason, isEmptySpace, CAPTION_LIMIT } from './compositionEditorDocument.js';
 import { compositionBentoDividers, compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
 import { bentoFormatsFor, fitBentoFormat } from './bentoFormats.js';
-import { resizeCompositionBentoFrame, compositionCellAt, fittedCanvasArea, scapeWorkFrames } from './compositionBentoGrid.js';
+import { resizeCompositionBentoFrame, compositionCellAt, compositionCellStrip, fittedCanvasArea, scapeWorkFrames } from './compositionBentoGrid.js';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { moduleEdgeMatch } from '../editor/spaceEdgeSnap.js';
 import { compositionCellDivider, compositionCellResizableSides } from './compositionCellSizing.js';
 import { createCompositionCellGesture } from './compositionCellGesture.js';
+import { compositionCellColumn } from './compositionCellMove.js';
+import CellDropMark from './CellDropMark.jsx';
 import { BENTO_EDGES } from './compositionBentoEdge.js';
 import { furthestFitting, succeeds } from './furthestFitting.js';
 import { createCompositionCellDrawGesture } from './compositionCellDrawing.js';
@@ -43,6 +47,8 @@ import { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
 import { SpaceSnapGuideOverlay } from '../editor/SpaceSnapGuides.jsx';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, slideOf, showingPageHolds } from './cellSlides.js';
+import { textsPerSlide } from './compositionTextFit.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
 import { librarySourceLabel } from '../../library/librarySourceLabel.js';
@@ -68,7 +74,7 @@ import CompositionStrips, { stripAt } from './CompositionStrips.jsx';
 import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
 
-const CELL_HINT = 'Drag onto another cell to swap places, or beside the Grid to make it a whole column or row. Alt+Arrow swaps with the neighbouring cell.';
+const CELL_HINT = 'Drag to the edge of another cell to put it there, or onto its middle to swap places. Beside the Grid it becomes a whole column or row. Alt+Arrow swaps with the neighbouring cell. Shift+click selects several, to drag them together.';
 const scaledFrame = (frame, scale) => ({ left: frame.left * scale, top: frame.top * scale, width: frame.width * scale, height: frame.height * scale });
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 // Grid and cell controls sit on the scape, not on the editor panels, so they
@@ -77,8 +83,6 @@ const pageInk = page => {
   const ink = profileTileInk(null, page);
   return { '--page-ink': ink, '--page-ground': ink === DARK_INK ? LIGHT_INK : DARK_INK };
 };
-// The size of the picture on a tile, under the edges of the stack behind it.
-const doorFront = ({ width, height }, label, count) => ({ width, height: height - doorEdges(count) * DOOR_PEEK * Math.min(label, width / 10) });
 // Framing the work on the tile of a folder, like an image in any other cell.
 function folderFrame(work, view, size, change, onFinish) {
   const value = doorCrop(work, view), covering = doorCrop(work, null);
@@ -294,7 +298,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const choices = useLibraryChoice(), choice = useCurrentChoice(choices);
   const { area, setPreview: setAreaPreview } = useCanvasArea();
   const { mode } = useInterfaceTheme();
-  const [dragging, setDragging] = useState(null), [error, setError] = useState('');
+  const [dragging, setDragging] = useState(null), [drop, setDrop] = useState(null), [error, setError] = useState('');
   const preview = useRef(null);
   const [previewing, setPreviewing] = useState(false), [drawingFrame, setDrawingFrame] = useState(null);
   // Cell whose swiping is being linked: the next cell clicked joins it.
@@ -405,9 +409,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   }, [store, cancelPreview, gestures, cancel, endCellChoice]);
   useEffect(() => { if (disabled) { cancel(); cancelPreview(); endCellChoice(); } }, [disabled, cancelPreview, cancel, endCellChoice]);
   // The cells that changed place glide from where they were to where they land.
-  const slideNeighbours = (origin, next, cellId) => {
+  const slideCells = (origin, next) => {
     const neighbourIds = origin.cells.filter(cell => {
-      if (cell.id === cellId) return false;
       const before = live.current.view.transforms[cell.id]?.frame || compositionModuleWindow(origin, cell.id);
       const after = compositionModuleWindow(next, cell.id);
       return before.left !== after.left || before.top !== after.top;
@@ -433,13 +436,14 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
       const block = view.layers.find(layer => layer.children?.includes(cellId));
       const cluster = !edge && view.selection.includes(cellId) && view.selection.length > 1
         ? [...new Set(view.selection.map(id => id))] : !edge && block && block.id !== view.editingBlockId ? block.children : [];
-      // Cells of a closed grid trade places one at a time; a group stays put.
-      if (cluster.length > 1) return;
+      const carried = cluster.length > 1 ? cluster : [cellId];
+      // Only whole cells move through the Grid, and none that is locked.
+      if (cluster.length > 1 && carried.some(id => !origin.cells.some(cell => cell.id === id) || origin.canvas.lockedLayerIds?.includes(id))) return;
       if (drawing && origin.cells.length) throw new Error('Split a cell to add one.');
       const cellGesture = drawing ? createCompositionCellDrawGesture(origin, cellId,
         { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale }, scale, selectedId)
         : cellId && createCompositionCellGesture(origin, cellId, edge, scale, undefined,
-          { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale });
+          { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale }, carried);
       // The canvas edges line up with the works on it.
       const works = cellId ? [] : scapeWorkFrames(origin).map(r => scaledFrame(r, scale));
       const canvasFrame = scaledFrame(canvasArea(origin.canvas), scale);
@@ -454,7 +458,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         return { ...delta, ...Object.fromEntries(Object.entries(canvasMatches).map(([axis, match]) => [axis, match.value - match.start])) };
       };
       let moved = false, accepted = false, unlock, proposal;
-      if (cellId) { context.leaveCell(false); if (!drawing && !keepSelection) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ id: cellId }); }
+      if (cellId) { context.leaveCell(false); if (!drawing && !keepSelection) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ ids: carried, resizes: Boolean(edge) && !drawing }); }
       target.focus({ preventScroll: true }); gestureHost.current = target;
       const started = gestures.beginResize(event, {
         beforeTransforms: previous,
@@ -478,12 +482,14 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               proposal = { action: 'resizeFrame', args, next,
                 guides: Object.values(canvasMatches).map(match => ({ ...match, rect: scaledFrame(next.canvas.area, scale) })) };
             }
+            if (!edge) {
+              // The cells stay where they are until the drop, so that what the
+              // pointer aims at does not move away; a mark shows the place.
+              setDrop(proposal && { ...proposal.drop, count: carried.length, x: event.clientX + delta.x, y: event.clientY + delta.y });
+              return;
+            }
             if (!proposal) { setDrawingFrame(null); setSnapGuides([]); setAreaPreview(null); view.setTransforms(previous); return; }
             const { next, guides } = proposal;
-            // Only a swap slides the other cell over. While resizing, every
-            // cell follows the pointer at once: a lagging neighbour would
-            // slide under or over the cell being resized.
-            if (proposal.action === 'swapCells') slideNeighbours(origin, next, cellId);
             if (drawing) setDrawingFrame({ frame: compositionModuleWindow(next, cellId), radius: next.cells.find(c => c.id === cellId).radius });
             const screenRect = r => r && ({ ...r, left: r.left + offset.x, top: r.top + offset.y });
             setSnapGuides(guides.map(m => ({ ...m, rect: screenRect(m.rect), target: screenRect(m.target),
@@ -498,9 +504,11 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           }
         },
         commit: () => {
-          view.setTransforms(previous);
+          // A new object, so that the cells glide to their new place from here.
+          view.setTransforms({ ...previous });
           if (!proposal) return true;
           try {
+            if (!edge) slideCells(origin, proposal.next);
             store.editBento(proposal.action, proposal.args, generation);
             accepted = true;
             if (drawing) { view.selectArtwork(cellId); view.setInteractionTool('select'); }
@@ -508,7 +516,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           }
           catch (failure) { setError(failure.message); return false; }
         },
-        onFinish: () => { if (!accepted) neighbourMotion.dispose(); unlock?.(); setDragging(null); setAreaPreview(null); setSnapGuides([]); setDrawingFrame(null); },
+        onFinish: () => { if (!accepted) neighbourMotion.dispose(); unlock?.(); setDragging(null); setDrop(null); setAreaPreview(null); setSnapGuides([]); setDrawingFrame(null); },
       });
       if (started) unlock = camera.lock(); else setDragging(null);
     });
@@ -665,7 +673,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     .map(cell => compositionModuleWindow(painted, cell.id)), [cells, canvas, painted]);
   const project = (r, outset = 0) => ({ left: r.left * view.scale + camera.offset.x - outset, top: r.top * view.scale + camera.offset.y - outset,
     width: r.width * view.scale + outset * 2, height: r.height * view.scale + outset * 2 });
+  const above = frame => frame ? {
+    left: frame.left, '--toolbar-screen-x': `${frame.left}px`,
+    top: Math.max(view.navigationTop + 8, Math.min(frame.top >= view.navigationTop + 52 ? frame.top - 44 : frame.top + frame.height + 8, innerHeight - 48)),
+  } : undefined;
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
+  const column = selected && compositionCellColumn(composition, selected.id);
   const cellNamed = id => composition.shapes.find(shape => shape.id === id)?.name || 'another cell';
   const selectedScape = selected && cellScape(composition, selected);
   const folderCell = selected?.id, generation = store.getGeneration();
@@ -681,8 +694,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
   const cardEditing = useCardEditing({ context, selected, host: cardLayer, onError: setError,
-    disabled: blocked || previewing || Boolean(dragging || context.doors || context.editingCellId) });
-  typeOnCard.current = blocked || context.doors ? () => {} : cardEditing.openFirst;
+    disabled: blocked || previewing || Boolean(dragging || context.editingCellId) });
+  typeOnCard.current = blocked ? () => {} : cardEditing.openFirst;
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
   const scapeProps = useRef(null);
   scapeProps.current = { light: lightScape, composition, run, previewSettings, cancelPreview, blocked,
@@ -692,10 +705,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   useSpaceToolSource('scape', scapeSource);
   const selectedFrame = selected && compositionModuleWindow(painted, selected.id);
   const screen = selectedFrame && project(selectedFrame);
-  const actionPosition = screen ? {
-    left: screen.left, '--toolbar-screen-x': `${screen.left}px`,
-    top: Math.max(view.navigationTop + 8, Math.min(screen.top >= view.navigationTop + 52 ? screen.top - 44 : screen.top + screen.height + 8, innerHeight - 48)),
-  } : undefined;
+  // Several cells at once: their texts can take the same place.
+  const chosenCells = view.selection.length > 1 ? context.cells.filter(cell => view.selection.includes(cell.id)) : [];
+  const several = chosenCells.length > 1 && chosenCells.length === view.selection.length;
+  const alignsTexts = several && chosenCells.some(cell => textsPerSlide(cell).length);
+  const strip = several && compositionCellStrip(composition, chosenCells.map(cell => cell.id));
+  const actionPosition = above(screen || (several ? project(spaceSelectionBounds(chosenCells.map(cell => compositionModuleWindow(painted, cell.id)))) : null));
   const framedWhole = useMemo(() => framedModel && contentRegion(framedModel), [framedModel]);
   const scapeFrame = framedModel && screen && {
     label: 'scape', value: framing.view === SCAPE_FILL ? fillRegion(framedWhole, screen) : framing.view || framedWhole,
@@ -703,7 +718,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     zoom: (region, factor, point) => zoomRegion(region, screen, factor, framedModel.area, point),
     fitted: !framing.view, onFit: () => changeFrame(null), filled: framing.view === SCAPE_FILL, onFill: () => changeFrame(SCAPE_FILL),
     onChange: changeFrame, onFinish: finishFraming };
-  const doorFrame = framedWork && screen && folderFrame(framedWork, framing.view, doorFront(screen, DOOR_NAME * view.scale, doorWorks(framedEntry.draft).length), changeFrame, finishFraming);
+  const doorFrame = framedWork && screen && folderFrame(framedWork, framing.view, screen, changeFrame, finishFraming);
   const tileFrame = scapeFrame || doorFrame;
   const framedDraft = scapeFrame && store.readComposition(framedEntry.id).draft;
   // The only image a cell shows can be framed without going into the cell.
@@ -716,14 +731,14 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   // Cells sit on the canvas; its name and resize handles on what lies around it.
   const colors = { ...composition, ...context.paintedAppearance };
   const profilePage = isProfilePage(store.getCompositionId());
-  const cardScale = useProfilePageScale(profilePage || context.doors ? composition : null);
+  const cardScale = useProfilePageScale(profilePage ? composition : null);
   const bentoGround = !context.onProfile && canvasColor(colors) || themeCanvasColor(mode);
   const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
     {!context.onProfile && <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />}
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
-      <PageDoors.Provider value={context.doors}><CompositionPresentation snapshot={scapeSnapshot}><div ref={cardLayer} className="composition-camera-follow">
+      <CompositionPresentation snapshot={scapeSnapshot}><div ref={cardLayer} className="composition-camera-follow">
         {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
           const transform = view.presentationTransforms?.[cell.id] || view.transforms[cell.id];
           const r = transform?.frame || compositionModuleWindow(composition, cell.id);
@@ -796,7 +811,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                 borderRadius: (cell.radius || 0) * view.scale * factor }} />
           </Fragment>;
         })}
-      </div></CompositionPresentation></PageDoors.Provider>
+      </div></CompositionPresentation>
     </div>
     <div className="composition-bento-line-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       <div ref={lineLayer} className="composition-camera-follow">
@@ -804,12 +819,19 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           appearance={profilePage ? profilePageLines(context.paintedInnerLines, mode) : context.paintedInnerLines} bounds={area} style={project(area)} />
       </div>
     </div>
+    {context.doors && <div className="composition-bento-menu-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, color: surroundInk['--page-ink'] }}>
+      <EditorFolderMenu doors={context.doors} place={project(area)} address={view.profileAddress}
+        identityPresentation={composition.identityPresentation} onOpen={id => goInto({ id: id || LANDING_ID })} disabled={blocked} />
+    </div>}
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools
       style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(bentoGround) }}>
       {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
+        const before = compositionModuleWindow(composition, cell.id);
+        const carried = dragging?.ids.includes(cell.id);
+        const resized = carried || r.width !== before.width || r.height !== before.height;
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
-        return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={dragging?.id === cell.id || undefined}
+        return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={carried || undefined} data-carried={carried && !dragging.resizes || undefined}
           data-empty-space={isEmptySpace(composition, cell) || undefined}
           data-unfilled={!cell.members.length && !cell.content && !cell.tile && !cell.details || undefined}
           data-swipe-linked={linked || undefined}
@@ -817,8 +839,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
           title={CELL_HINT}
           role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} grid cell`}
-          onPointerMove={cell.tile === 'profile' && context.doors
-            ? event => { event.currentTarget.title = context.cellHintAt(cell, { x: event.clientX, y: event.clientY }) || CELL_HINT; } : undefined}
           onPointerDown={event => {
             if (event.target !== event.currentTarget) return;
             if (event.shiftKey && event.button === 0) {
@@ -855,7 +875,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               const point = { ArrowLeft: { x: r.left - reach, y: r.top + r.height / 2 }, ArrowRight: { x: r.left + r.width + reach, y: r.top + r.height / 2 },
                 ArrowUp: { x: r.left + r.width / 2, y: r.top - reach }, ArrowDown: { x: r.left + r.width / 2, y: r.top + r.height + reach } }[event.key];
               const other = compositionCellAt(composition, point);
-              if (other) perform(() => run('swapCells', [cell.id, other]));
+              if (other) perform(() => run('swapCells', [[cell.id], other]));
             }
           }}>
           {choice?.pick && choice.cellId === cell.id && !cell.scapeWork
@@ -864,10 +884,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               onAdd={blocked || previewing ? undefined : addToCell} folders={profilePage} />}
           {naming === cell.id && !blocked && <FolderName name={context.folderAt(cell.id)?.name || ''} fontSize={DOOR_NAME * view.scale}
             onSave={name => renameFolder(cell.id, name)} onClose={() => { setNaming(null); hostRef.current?.focus({ preventScroll: true }); }} />}
-          {cell.tile === 'profile' && !context.doors && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
+          {cell.tile === 'profile' && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
             ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
               : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
+          {(dragging?.resizes ? resized : several && view.selection.includes(cell.id)) && <span className="composition-bento-cell-size" aria-hidden="true">
+            {Math.round(r.width)} &times; {Math.round(r.height)}</span>}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}
@@ -899,8 +921,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             title="Drag to resize the cells on both sides. Hold Alt to skip snapping"
             onPointerDown={event => start(event, line.owner, line.edge, true)} />;
         })}
-      {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-name"
-        style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET, ...surroundInk }}>
+      {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-name" data-below={Boolean(context.doors) || undefined}
+        style={{ left: project(area).left, top: context.doors ? project(area).top + project(area).height + BENTO_RESIZE_OUTSET : project(area).top - BENTO_RESIZE_OUTSET, ...surroundInk }}>
         <button type="button" className="composition-bento-frame-button"
           data-selected={frameSelected || undefined} aria-pressed={frameSelected} title={cells.length ? 'Select the canvas: add a column or row, and open its settings' : 'Select the canvas: resize it, and open its settings'}
           onPointerDown={event => event.stopPropagation()} onClick={selectFrame}><Frame aria-hidden="true" />Canvas</button>
@@ -930,6 +952,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         </div>}
       {drawingFrame && <div className="composition-bento-insertion" aria-hidden="true" data-bento-draw-preview
         style={{ ...project(drawingFrame.frame), borderRadius: drawingFrame.radius * view.scale }} />}
+      {drop && <CellDropMark drop={drop} project={project} />}
       <SpaceSnapGuideOverlay node={snapHost.current} guides={snapGuides} />
           {tileFrame && <>
             <FrameSurface {...tileFrame} style={{ ...screen, borderRadius: (selected.radius || 0) * view.scale }} />
@@ -957,6 +980,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                 onRename={() => setNaming(selected.id)} onRemove={() => removeFolder(selectedFolder)} />
             </> : <>
             {selected.members.length > 0 && <CellPositionButton key={selected.id + '-position'} cellId={selected.id} disabled={blocked || previewing} />}
+            {column && <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Select the whole column"
+              title={`Select the whole column of ${column.length} cells, to drag it in one go`} disabled={blocked || previewing}
+              onClick={() => view.setSelection(column)}><GalleryVertical aria-hidden="true" /></button>}
             {[['x', 'Split into columns', Columns2], ['y', 'Split into rows', Rows2]].map(([axis, label, Icon]) =>
               <button key={axis} className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label={label} title={label}
                 disabled={blocked || previewing || composition.cells.length >= compositionLayoutCountRange(composition).max}
@@ -997,6 +1023,16 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </>}
             </>}
           </div>}
+          {several && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing
+            && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat"
+              data-workflow-palette="editor" role="toolbar" aria-label="Selected cells actions" style={actionPosition} onPointerDown={event => event.stopPropagation()}>
+              <span className="editor-object-toolbar-label">{chosenCells.length} cells</span>
+              <button type="button" className="editor-object-toolbar-button" disabled={blocked || !strip}
+                title={strip ? `Share the ${strip.size} out equally; the cells around these stay where they are` : 'Choose cells next to each other in one column or one row'}
+                onClick={() => perform(() => run('equalCells', [chosenCells.map(cell => cell.id)]))}>
+                <Equal aria-hidden="true" />{strip ? `Same ${strip.size}` : 'Same size'}</button>
+              {alignsTexts && <TextAlignButton cellIds={chosenCells.map(cell => cell.id)} disabled={blocked} />}
+            </div>}
           {selectedFolder && view.interactionTool === 'select' && !dragging && !previewing && <FolderStrip {...selectedFolder} disabled={blocked}
             onFront={work => perform(() => run('cellScapeWork', [selected.id, work]))} onAdd={() => addToFolder(selectedFolder)}
             onMove={(work, to) => perform(() => { flush(); store.folders.move(selected.id, work, to); })} onRemove={work => takeOutOfFolder(selectedFolder, work)} />}

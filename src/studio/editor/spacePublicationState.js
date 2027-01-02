@@ -14,5 +14,5 @@ export function spacePublicationState(resolution, profileAddress, compositionId,
   const published =
     verified && publishedCompositions(resolution.document).some(entry => entry.id === compositionId);
   return { published, label: !published ? 'Draft on this device'
-    : newerOnline ? NEWER_ONLINE : 'Published in Gallery' };
+    : newerOnline ? NEWER_ONLINE : 'Published' };
 }

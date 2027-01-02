@@ -5,26 +5,28 @@ import { applyCompositionStarter, applyFolderLayout } from './compositionStarter
 import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { fitBentoFormat } from './bentoFormats.js';
-import { fitCompositionCanvas, resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
+import { fitCompositionCanvas, resizeCompositionBentoFrame, splitCompositionBentoCell, equalizeCompositionCells } from './compositionBentoGrid.js';
 import { followText, followWidth } from '../text/freeTextBox.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
+  setCompositionCellPhoneHalf,
   setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetails.js';
 import { readPublishedScapes, recoverPublishedScape } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor,
   setCompositionCellScapeView, setCompositionCellScapeWork, asVisitorsSeeIt } from './scapeTiles.js';
-import { assertMenuStays, doorNeeds, withProfileCard } from './doorNeeds.js';
+import { doorReason } from './doorNeeds.js';
 import { createFolderActions } from './folderActions.js';
 import { cardLookFor, keepCardLook } from './cardLook.js';
 import { leadingWork } from '../../profile/doors.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers, removeSlideWithWorks } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
-import { addCompositionBentoStrip, moveCompositionBentoCellToEdge } from './compositionBentoEdge.js';
-import { fitCompositionText, setCompositionTextFit } from './compositionTextFit.js';
+import { addCompositionBentoStrip } from './compositionBentoEdge.js';
+import { moveCompositionCells, swapCompositionCells } from './compositionCellMove.js';
+import { alignCompositionTexts, fitCompositionText, setCompositionTextFit } from './compositionTextFit.js';
 import { compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells, compositionModuleLimits,
   COMPOSITION_CELL_LIMIT } from './compositionEditorDocument.js';
 
@@ -168,7 +170,6 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const commit = (candidate, opts = {}, targetCell = editingCell) => {
     commitFailure = null;
     if (!writable()) return reject('editor_unavailable');
-    assertMenuStays(rootStore, documentId, underlying.getSnapshot(), candidate);
     pendingPage = null;
     try {
       const saved = underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText, opts.asLayer), opts);
@@ -185,7 +186,6 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     const before = presentation ? reconcileCompositionCells(original,
       { ...original, canvas: compositionSpace(structuredClone(presentation), original.canvas) }) : original;
     const composition = make(before);
-    assertMenuStays(rootStore, documentId, original, composition);
     if (changesLockedArtwork(original, composition)) throw lockedLayerError();
     if (same(composition, original)) return true;
     if (!underlying.commitCompletedOperation(composition, { expectedGeneration: generation, historyLabel: label, cellReconciliation: reconciliationOptions,
@@ -326,13 +326,15 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (action === 'cellScape' && !placeableScapes(api).find(item => item.id === args[1])?.reason) bringScapeHere(...args);
       const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, removeSlide: removeSlideWithWorks, drawCell: (value, ...rest) => startGrid(value, drawCompositionBentoCell(value, ...rest)),
         fitFormat: value => fitBentoFormat(value, documentId), fitCanvas: fitCompositionCanvas, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
-        swapCells: swapCompositionBentoCells, splitCell: splitCompositionBentoCell,
-        addStrip: addCompositionBentoStrip, moveCellToEdge: moveCompositionBentoCellToEdge,
+        swapCells: swapCompositionCells, equalCells: equalizeCompositionCells, splitCell: splitCompositionBentoCell,
+        addStrip: addCompositionBentoStrip, moveCells: moveCompositionCells,
         fitText: (value, cellId, id, enabled) => {
           const next = setCompositionTextFit(value, cellId, id, enabled);
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
+        alignTexts: (value, cellIds, placement, only) => alignCompositionTexts(value, cellIds, placement, options.measureText, only),
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
+        cellPhoneHalf: setCompositionCellPhoneHalf,
         cellTile: (value, id, tile) => {
           const next = setCompositionCellTile(value, id, tile);
           const look = tile === 'profile' && cardLookFor(value, profile, documentId);
@@ -355,24 +357,24 @@ export function createCompositionEditorScope(rootStore, options = {}) {
             ? assignSlide(cell, added, slideIndex(cell, slidePositions)) : cell) };
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
       const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', removeSlide: 'Remove slide', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', fitCanvas: 'Fit canvas to works', resizeFrame: 'Resize canvas', resizeCell: 'Resize Grid cell',
-        swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
-        addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
-        settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
+        swapCells: 'Swap Grid cells', equalCells: 'Make cells the same size', splitCell: 'Split Grid cell',
+        addStrip: 'Add Grid column or row', moveCells: 'Move Grid cells',
+        settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents', alignTexts: 'Align text',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
+        cellPhoneHalf: 'Change width on phone',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
         cellScape: 'Place scape', cellScapeView: 'Frame tile', cellScapeColor: 'Change tile color', cellScapeWork: 'Change what the tile shows' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
-        { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
+        { resizeContents: action !== 'merge', preserveMemberAnchors: ['anchorMembers', 'alignTexts', 'duplicateSlide'].includes(action), moveContents: action !== 'merge' });
     },
     // The maker's own details (identityEdits.js), as one step of this scape's history.
     editIdentity(change) {
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       return mutate(value => ({ ...value, identityPresentation: change(value.identityPresentation) }), 'Edit card');
     },
-    // Makes a cell of the Profile page a door to a scape, on which the profile
-    // card then has a place. `addColumn`: the maker agreed to a new column there.
-    placeDoor(cellId, scapeId, expectedGeneration, presentation, { addColumn = false } = {}) {
+    // Makes a cell of the Profile page a door to a scape.
+    placeDoor(cellId, scapeId, expectedGeneration, presentation) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
@@ -380,16 +382,10 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!scape || scape.reason) throw new Error(scape?.reason || 'Choose one of your other scapes.');
       const source = { profileAddress: profile, compositionId: scapeId };
       setCompositionCellScape(underlying.getSnapshot(), cellId, source);
-      const target = api.readComposition(scapeId), needs = doorNeeds(target);
-      if (needs.reason) throw new Error(needs.reason);
-      if (needs.card === 'column' && !addColumn) throw new Error(`“${scape.name}” has no empty cell for your profile card.`);
+      const target = api.readComposition(scapeId), reason = doorReason(target);
+      if (reason) throw new Error(reason);
       const { id: work } = leadingWork(asVisitorsSeeIt(target).draft);
       bringScapeHere(cellId, scapeId);
-      if (needs.card !== 'there') {
-        if (!rootStore.updateSpaceContent(scapeId, draft => withProfileCard(draft, needs), 'Give the profile card a place'))
-          throw new Error('Your profile card could not be saved on that scape. Your saved work is unchanged.');
-        scapeEdits += 1;
-      }
       return mutate(value => setCompositionCellScapeWork(setCompositionCellScape(value, cellId, source), cellId, work),
         'Make it a folder', presentation, { resizeContents: true, moveContents: true });
     },

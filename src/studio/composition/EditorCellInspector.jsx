@@ -6,13 +6,13 @@ import { useEditorCells, editorCellStructureActions } from './EditorCellsContext
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { layerIds } from '../saving/domain/artworkLayers.js';
-import { compositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
+import { compositionModuleWindow, compositionModuleSizeReason, phoneNeighbour } from './compositionEditorDocument.js';
 import { compositionCellSizeControl } from './compositionCellSizing.js';
 import EditorCellPositionControls from './EditorCellPositionControls.jsx';
 import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
 import { ProfilePictureControls } from './ProfileTileControls.jsx';
-import { CardBack, CardFront, CardLook, IndexLook } from './ProfileCardPanel.jsx';
+import { CardBack, CardFront, CardLook } from './ProfileCardPanel.jsx';
 import { detailsSources } from './nftDetails.js';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
@@ -20,7 +20,6 @@ import { placeableScapes } from './scapeTiles.js';
 import { isProfilePage } from './profilePage.js';
 import { namedRecords } from './cellNames.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
-import { canHaveDoor } from '../../profile/doors.js';
 import MakeDoor from './MakeDoor.jsx';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
@@ -52,10 +51,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     : setError('Put a work in another cell first; this cell then shows its details.');
   const scape = cellScape(composition, cell);
   const scapeEntry = scape && context.scapeSnapshot.entries.find(item => item.id === scape.source.compositionId);
-  const scapeDraft = scapeEntry?.draft;
   const folder = scape && cell.scapeWork;
   // A scape tile covers the cell, its fill and outline included; the tile has its own colour.
-  const menu = Boolean(context.doors) && cell.tile === 'profile';
   const colour = scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
   const profilePage = isProfilePage(context.store.getCompositionId());
   const outlook = !scape && appearance;
@@ -78,6 +75,13 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   })}{!cell.members.length && <p className="space-inspector-muted">No content yet.</p>}</div>;
   const effectsSection = section('FX', <>{effects}<label className="space-inspector-check"><input type="checkbox" checked={cell.grainOverContent !== false} disabled={blocked}
         onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label></>, 'Effects');
+  const half = cell.mobile.columns === 1, neighbour = half && phoneNeighbour(composition, cell.id);
+  const phoneWidth = <>
+    <label className="space-inspector-check"><input type="checkbox" checked={half} disabled={blocked}
+      onChange={event => run('cellPhoneHalf', [cell.id, event.target.checked])} />Half width on phone</label>
+    {half && <p className="space-inspector-muted">{neighbour ? `On a phone it stands beside “${cellName(neighbour)}”.`
+      : 'It keeps the full width until the cell before or after it on a phone is half width too.'}</p>}
+  </>;
   const gridSection = section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
         {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
           : !context.onProfile && <button type="button" className="workflow-tactile-control space-inspector-full"
@@ -104,7 +108,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     onLayout: change => run('cellProfileLayout', [cell.id, change]) };
   // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
-    {!menu && <div className="space-inspector-row" title="One cell can show each part of your profile"><span>Shows</span>
+    <div className="space-inspector-row" title="One cell can show each part of your profile"><span>Shows</span>
       <select aria-label="Profile tile in this cell" value={cell.tile || (folder ? 'folder' : scape ? 'scape' : cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
         onChange={event => event.target.value === 'details' ? showDetails() : event.target.value === 'scape' ? showScape()
           : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
@@ -115,19 +119,18 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         <option value="strips">Works as strips</option>
         <option value="details">Work details</option>
         <option value="picture">Profile picture</option>
-        <option value="profile">Your card</option>
+        {!context.inFolder && <option value="profile">Your card</option>}
         <option value="elsewhere">Elsewhere</option>
-      </select></div>}
+      </select></div>
     {scape && !folder && <div className="space-inspector-row" title="Visitors click the cell to open this scape"><span>Scape</span>
       <select aria-label="Scape in this cell" value={scape.source.compositionId} disabled={blocked}
         onChange={event => run('cellScape', [cell.id, event.target.value])}>
         {placeableScapes(context.store).map(item => <option key={item.id} value={item.id} disabled={Boolean(item.reason)}>{item.name}</option>)}
       </select></div>}
-    {folder && <p className="space-inspector-muted">{canHaveDoor(scapeDraft)
-      ? `Visitors click this tile and go into “${scapeEntry?.name}”. Its works are in the strip under the page; double-click the tile to arrange them.`
-      : `“${scapeEntry?.name}” lost its menu, the way back for visitors. Double-click the tile to open it, and it gets one again.`}</p>}
+    {folder && <p className="space-inspector-muted">Visitors click this tile and go into “{scapeEntry?.name}”.
+      Its works are in the strip under the page; double-click the tile to arrange them.</p>}
     {scape && !folder && profilePage && <MakeDoor key={scape.source.compositionId} scape={context.store.readComposition(scape.source.compositionId)} disabled={blocked}
-        onMake={options => context.store.placeDoor(cell.id, scape.source.compositionId, context.store.getGeneration(), view.getPresentation(), options)} />}
+        onMake={() => context.store.placeDoor(cell.id, scape.source.compositionId, context.store.getGeneration(), view.getPresentation())} />}
     {cell.details && section('Work details', <div className="space-inspector-row"
       title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>
       <select aria-label="Cell whose work this cell describes" value={cell.details} disabled={blocked}
@@ -141,19 +144,12 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && <>
-      {menu ? <>
-        <p className="space-inspector-muted">In a folder your card is the menu: an arrow back to your Profile page, and every folder on it.
-          Visitors click to go there; here a double-click does.</p>
-        {section('Background', <><IndexLook {...card} cardLayout={context.doors.cardLayout} />
-          <p className="space-inspector-muted">For the menu in every folder.</p></>, 'Background', true)}
-      </> : <>
-        {section('Front', <CardFront {...card} />, 'Front', true)}
-        {section('Look', <CardLook {...card} />, 'Look', true)}
-        {section('Back', <CardBack {...card} />, 'Back')}
-      </>}
-      {!menu && <button type="button" className="workflow-tactile-control space-inspector-full" disabled={blocked}
+      {section('Front', <CardFront {...card} />, 'Front', true)}
+      {section('Look', <CardLook {...card} />, 'Look', true)}
+      {section('Back', <CardBack {...card} />, 'Back')}
+      <button type="button" className="workflow-tactile-control space-inspector-full" disabled={blocked}
         title="Your name and picture stay at the top left. You can put the card back in any empty cell."
-        onClick={() => run('cellTile', [cell.id, null])}><Trash2 />Remove card from page</button>}
+        onClick={() => run('cellTile', [cell.id, null])}><Trash2 />Remove card from page</button>
     </>}
     {colour}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
@@ -166,6 +162,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         disabled={blocked || !compositionCellSizeControl(composition, cell.id, 'x') || !compositionCellSizeControl(composition, cell.id, 'y')} onClick={() => setRatio(ratio ? null : frame.width / frame.height)}><Link2 /></button>{size('y', 'H')}</div></div>
     <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
     <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
+      {context.cells.length > 1 && phoneWidth}
       {outlook}
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
@@ -174,8 +171,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       {section('Responsive', <CompositionCellReadingControls cell={cell} disabled={blocked}
         onChange={enabled => run('cellSingleLine', [cell.id, enabled])} />, 'Responsive reading')}
       {effectsSection}{gridSection}
-      {!menu && <label className="space-inspector-check"><input type="checkbox" checked={record.visibility === 'PUBLIC'} disabled={blocked}
-        onChange={event => change({ visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>}
+      <label className="space-inspector-check"><input type="checkbox" checked={record.visibility === 'PUBLIC'} disabled={blocked}
+        onChange={event => change({ visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>
     </>, 'More', requestedSection === 'FX')}
   </>;
   const peers = context.cells.filter(other => cell.swipeLink && other.id !== cell.id && other.swipeLink === cell.swipeLink);
@@ -217,7 +214,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div className="space-inspector-tabs" role="tablist" aria-label="Cell settings">{tabs.map(name => <button type="button" key={name} id={`${tabsId}-${name}`} aria-controls={`${tabsId}-panel`} role="tab" aria-selected={shownTab === name} tabIndex={shownTab === name ? 0 : -1}
       onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = tabs.length < 2 || event.key === 'Home' ? 'Cell' : event.key === 'End' ? 'Contents' : shownTab === 'Cell' ? 'Contents' : 'Cell'; setTab(next); document.getElementById(`${tabsId}-${next}`)?.focus(); } }} onClick={() => setTab(name)}>{name}</button>)}</div>
     <div key={shownTab} className="space-inspector-cell-panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${shownTab}`}>
-      {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} showPadding={shownTab === 'Contents'} />}
+      {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} />}
       {shownTab === 'Cell' ? cellTab : contentsTab}
       {shownTab === 'Contents' && <>{section('Color', <>{colour}{outlook}</>, 'Cell appearance')}{effectsSection}{gridSection}</>}
       {(error || failure) && <div className="space-inspector-cell-errors">

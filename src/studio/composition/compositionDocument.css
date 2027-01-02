@@ -88,20 +88,13 @@
   z-index: var(--over-link) !important; pointer-events: none;
 }
 /* A door: one work of the scape behind it, with that scape's name. */
-/* The stack in it is as round as the cell, so each box around it passes that on. */
+/* It is as round as the cell, so each box around it passes that on. */
 .composition-scape-tile, .composition-door { border-radius: inherit; }
-.composition-door { position: absolute; inset: 0; container-type: inline-size; }
+.composition-door { position: absolute; inset: 0; overflow: hidden; isolation: isolate; container-type: inline-size; }
 .composition-door .composition-image { min-height: 0; transition: filter 200ms ease; }
-.composition-door-front, .composition-door-edge { position: absolute; font-size: var(--door-size); border-radius: inherit; transition: translate 200ms ease, opacity 200ms ease; }
 /* The picture of a door travels between two pages alone (cardSlide.js). */
 .composition-door [data-travelling] { opacity: 0; transition: none; }
-.composition-door-front { inset: calc(var(--door-edges) * var(--door-peek)) 0 0; overflow: hidden; isolation: isolate; }
 .composition-door-ground { position: absolute; z-index: -1; inset: 0; background: var(--door-ground, var(--interface-environment)); }
-.composition-door-edge {
-  --behind: calc(var(--door-edges) - var(--edge));
-  inset: calc(var(--edge) * var(--door-peek)) calc(var(--behind) * .55em) auto; height: 2em;
-  background: color-mix(in srgb, var(--door-ink, #f6f4ef) calc(34% - var(--behind) * 9%), var(--door-ground, #111));
-}
 .composition-door-name {
   position: absolute; inset: auto 0 0; margin: 0; padding: 1.6em .95em .85em; border-radius: inherit; overflow-wrap: anywhere; font-size: var(--door-size); transition: opacity 200ms ease;
   color: var(--door-ink, #f6f4ef); text-align: left;
@@ -111,7 +104,11 @@
 .composition-door-name small { display: block; margin-top: .15em; font-size: .72em; }
 @media (hover: hover) {
   .composition-cell-group:has(> .composition-scape-open:hover) .composition-door .composition-image { filter: brightness(1.14); }
-  .composition-cell-group:has(> .composition-scape-open:hover) .composition-door-edge ~ .composition-door-front { translate: 0 .3em; }
+}
+/* A finger sees at once that the tile took the press. */
+@media (hover: none) {
+  .composition-scape-open { -webkit-tap-highlight-color: transparent; }
+  .composition-cell-group:has(> .composition-scape-open:active) .composition-door .composition-image { filter: brightness(1.25); transition: none; }
 }
 /* One pixel over the cell's edge all round, which the cell cuts off: a preview
    is as large as whole pixels allow and would leave a line of the cell showing. */

@@ -2,14 +2,16 @@ import { SPACE_GRID_STEP } from '../editor/spaceGrid.js';
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionBentoDividers, compositionBentoSettings } from './compositionBento.js';
 import { compositionCellDivider, resizeCompositionCell } from './compositionCellSizing.js';
-import { compositionCellAt, swapCompositionBentoCells } from './compositionBentoGrid.js';
-import { compositionBentoEdgeAt, moveCompositionBentoCellToEdge } from './compositionBentoEdge.js';
+import { compositionDropMark, compositionDropPlaces, moveCompositionCells, swapCompositionCells } from './compositionCellMove.js';
+
+const LINE_REACH = 8; // Screen pixels beside a line that still count as on it.
 
 // Gesture-local state only. The initial document owns Undo; release commits
 // the last proposal once.
 // An edge moves the line the cell shares with its neighbours, snapped to the
-// line beside it or to the grid; the body trades places with the cell it is dropped on.
-export function createCompositionCellGesture(origin, id, edge, scale, gridStep = SPACE_GRID_STEP, grab = null) {
+// line beside it or to the grid; the body, with `ids` all the cells
+// picked along with it, goes to the place it is dropped on.
+export function createCompositionCellGesture(origin, id, edge, scale, gridStep = SPACE_GRID_STEP, grab = null, ids = [id]) {
   const frame = compositionModuleWindow(origin, id), { padding } = compositionBentoSettings(origin);
   if (!frame || !origin.cells.some(c => c.id === id) || !Number.isFinite(scale) || scale <= 0
     || edge && !['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].includes(edge)) throw new Error('Choose a cell gesture.');
@@ -24,11 +26,7 @@ export function createCompositionCellGesture(origin, id, edge, scale, gridStep =
       // The pointer, not the cell's centre, decides where the cell lands.
       const from = grab || { x: frame.left + frame.width / 2, y: frame.top + frame.height / 2 };
       const point = { x: from.x + delta.x / scale, y: from.y + delta.y / scale };
-      const edgeTarget = compositionBentoEdgeAt(origin, point);
-      if (edgeTarget) return edgeProposal(origin, id, edgeTarget);
-      const target = compositionCellAt(origin, point);
-      if (!target || target === id) return null;
-      return { action: 'swapCells', args: [id, target], next: swapCompositionBentoCells(origin, id, target), guides: [] };
+      return dropProposal(origin, ids, compositionDropPlaces(origin, ids, point, LINE_REACH / scale));
     }
     if (!sides.length) return null;
     const move = { x: 0, y: 0 };
@@ -51,11 +49,14 @@ function lineBeside(value, moving, wanted, reach) {
     .sort((a, b) => Math.abs(a.position - wanted) - Math.abs(b.position - wanted))[0]?.position;
 }
 
-// Dropped beside the Grid, the cell becomes a whole column or row on that edge.
-// A move the Grid cannot make simply shows no proposal.
-function edgeProposal(origin, id, edge) {
-  let next;
-  try { next = moveCompositionBentoCellToEdge(origin, id, edge); } catch { return null; }
-  if (!next) return null;
-  return { action: 'moveCellToEdge', args: [id, edge], next, guides: [] };
+// The first place these cells fit in. A move the Grid cannot make shows no proposal,
+// and neither does the place where they already lie.
+function dropProposal(origin, ids, places) {
+  for (const place of places) {
+    const [action, target, move] = place.swap ? ['swapCells', place.swap, swapCompositionCells] : ['moveCells', place, moveCompositionCells];
+    let next;
+    try { next = move(origin, ids, target); } catch { continue; }
+    return next && { action, args: [ids, target], next, guides: [], drop: compositionDropMark(origin, place) };
+  }
+  return null;
 }

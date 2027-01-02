@@ -11,9 +11,18 @@
 .composition-bento-cell[data-cell-drop] { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
 .composition-bento-cell[data-dragging] { cursor: grabbing; }
 .composition-bento-insertion { position: absolute; box-sizing: border-box; border: 2px solid var(--editor-accent); background: color-mix(in srgb, var(--editor-accent) 7%, transparent); pointer-events: none; }
+.composition-bento-cell[data-carried] { outline: 2px dashed var(--editor-accent); outline-offset: -2px; background: color-mix(in srgb, var(--editor-accent) 22%, transparent); }
+/* Where dragged cells land: a line between cells, or the cell they trade with. */
+.composition-bento-drop { position: absolute; border-radius: 3px; background: var(--editor-accent); box-shadow: 0 0 0 1.5px var(--page-ground, var(--editor-panel)); pointer-events: none; }
+.composition-bento-drop[data-axis=x] { margin-left: -3px; min-width: 6px; }
+.composition-bento-drop[data-axis=y] { margin-top: -3px; min-height: 6px; }
+.composition-bento-drop[data-swap] { box-sizing: border-box; border: 3px solid var(--editor-accent); background: color-mix(in srgb, var(--editor-accent) 18%, transparent); }
+.composition-bento-drop-words { position: absolute; margin: 18px 0 0 14px; padding: 3px 8px; border-radius: 4px; background: var(--editor-accent); color: var(--editor-on-accent); font: var(--workflow-type-control); white-space: nowrap; pointer-events: none; }
 .composition-bento-cell:focus-visible:not([data-dragging], [data-selected]) { outline: 2px solid var(--workflow-ink); outline-offset: 2px; }
 .composition-bento-overlay[data-previewing] .composition-bento-cell { cursor: default; }
 .composition-bento-cell-actions { position: absolute; cursor: default; pointer-events: auto; }
+/* The size of a cell while it changes, and of cells picked together. */
+.composition-bento-cell-size { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: var(--page-ink, var(--editor-panel)); color: var(--page-ground, var(--editor-ink)); font: var(--workflow-type-control); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .composition-bento-settings { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
 .composition-bento-settings fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .composition-bento-settings fieldset:has(legend) { padding-top: 12px; border-top: 1px solid var(--tactile-edge); }
@@ -77,6 +86,8 @@
   gap: 6px;
   transform: translateY(calc(-100% - 6px));
 }
+/* The menu of a folder stands above its page. */
+.composition-bento-frame-name[data-below] { transform: translateY(6px); }
 .composition-bento-frame-button {
   display: flex;
   align-items: center;
@@ -230,3 +241,6 @@
   gap: 6px;
 }
 .scape-settings .composition-bento-starters button span { min-width: 0; text-align: center; }
+/* The menu of a folder, above its page. */
+.composition-bento-menu-layer { position: fixed; inset: 0; z-index: 78; pointer-events: none; }
+.composition-bento-menu { position: absolute; min-width: 240px; translate: 0 calc(-100% - 18px); }

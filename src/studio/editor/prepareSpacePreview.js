@@ -1,6 +1,6 @@
 import { editorDecodedAsset } from './editorAssetDimensions.js';
 import { placedScapeEntries } from '../composition/scapeTiles.js';
-import { canHaveDoor, folderIds } from '../../profile/doors.js';
+import { folderIds } from '../../profile/doors.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 
@@ -25,10 +25,10 @@ async function projectCanvas({ current, draft, profileAddress, canvas: canvas, l
 }
 
 // Visitors see a folder through its door on the Profile page, so its preview is
-// that page with the folder open. One without the card has no door.
-function openFolder({ store, activeWork, draft }) {
+// that page with the folder open.
+function openFolder({ store, activeWork }) {
   const page = activeWork.id !== LANDING_ID && store.readComposition(LANDING_ID)?.draft;
-  return page && folderIds(page).includes(activeWork.id) && canHaveDoor(draft) ? page : null;
+  return page && folderIds(page).includes(activeWork.id) ? page : null;
 }
 
 export default async function prepareSpacePreview(input) {

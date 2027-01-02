@@ -157,13 +157,13 @@ export function starterOutcome(value, id) {
   } catch (failure) { return { behind: 0, reason: failure.message }; }
 }
 
-// Lays a folder out again, as when it was new: the card, a large first work and
-// the others beside it. Everything in the folder moves along.
+// Lays a folder out again, as when it was new: a large first work and the others
+// beside it. Everything in the folder moves along.
 export function applyFolderLayout(value) {
   const { works, links, scapes } = takeContents(value), count = works.length + links.length + scapes.length;
   if (count > MAX_FOLDER_WORKS) throw new Error(`A folder holds ${MAX_FOLDER_WORKS} works at most. Take some out first.`);
-  const radius = value.cells.find(item => item.tile === 'profile')?.radius || 0, cell = (role, name) => [0, 0, 0, 0, role, name];
-  const cells = [cell('card', 'Profile card'), ...Array.from({ length: Math.max(1, count) }, (_, index) => cell('image', `Cell ${index + 1}`))];
+  const radius = value.cells[0]?.radius || 0;
+  const cells = Array.from({ length: Math.max(1, count) }, (_, index) => [0, 0, 0, 0, 'image', `Cell ${index + 1}`]);
   return moveInto(value, { place: 'scape', ...SPACED, radius, cells }, { ...LANDSCAPE, radius, rectangles: folderRectangles(count) });
 }
 

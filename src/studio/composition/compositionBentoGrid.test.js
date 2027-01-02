@@ -70,3 +70,21 @@ test('fitting the canvas encloses the works exactly and leaves a grid with cells
   assert.equal(top + height, Math.max(...frames.map(r => r.top + r.height)));
   assert.equal(fitCompositionCanvas(fitted), fitted);
 });
+
+test('cells in one column become equally high without moving a cell outside that column', () => {
+  const { scope, edit } = fixture(2, 1), [left, top] = scope.getCells().map(cell => cell.id);
+  const frame = id => compositionModuleWindow(scope.getComposition(), id), column = frame(top);
+  edit('splitCell', top, 'y', 'shape:middle'); edit('splitCell', 'shape:middle', 'y', 'shape:bottom');
+  const before = structuredClone(scope.getComposition()), beside = frame(left), ids = ['shape:bottom', top, 'shape:middle'];
+  edit('equalCells', ids);
+  const heights = ids.map(id => frame(id).height);
+  assert.ok(Math.max(...heights) - Math.min(...heights) <= 1, heights.join());
+  assert.equal(frame(top).top, column.top);
+  assert.equal(frame('shape:bottom').top + frame('shape:bottom').height, column.top + column.height);
+  assert.deepEqual(frame(left), beside);
+  closed(scope.getComposition());
+  assert.throws(() => edit('equalCells', [top, 'shape:bottom']), /next to each other/);
+  assert.throws(() => edit('equalCells', [left, top]), /next to each other/);
+  assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
+  scope.release();
+});

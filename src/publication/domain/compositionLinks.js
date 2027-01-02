@@ -74,3 +74,8 @@ export function compositionLinkProblems(composition, snapshot) {
     return source(link.source) ? [] : [{ id: link.id, reason: 'Linked content is not in this publication.' }];
   });
 }
+
+// Where a cell of the Profile page leads: a folder, which is a scape with one of
+// its works on the tile. Also while it is empty.
+export const folderIn = (page, cell) => cell.scapeWork ? cellScape(page, cell)?.source.compositionId || null : null;
+export const folderIds = page => (page?.cells || []).map(cell => folderIn(page, cell)).filter(Boolean);
