@@ -26,7 +26,7 @@ export default function useApplicationNavigation(authority) {
   }, [changeRoute]);
   useEffect(() => {
     let request = 0;
-    const sync = async () => {
+    const sync = async event => {
       const ticket = ++request;
       const previous = current.current, next = readApplicationRoute(window.location);
       const index = window.history.state?.inscapeIndex ?? 0;
@@ -44,7 +44,7 @@ export default function useApplicationNavigation(authority) {
       }
       historyIndex.current = index;
       current.current = next;
-      changeRoute(previous, next, setRoute);
+      changeRoute(previous, next, setRoute, event.hasUAVisualTransition);
     };
     window.addEventListener('popstate', sync);
     return () => { request++; window.removeEventListener('popstate', sync); };

@@ -86,6 +86,8 @@
   gap: 6px;
   transform: translateY(calc(-100% - 6px));
 }
+/* The menu of a folder stands above its page. */
+.composition-bento-frame-name[data-below] { transform: translateY(6px); }
 .composition-bento-frame-button {
   display: flex;
   align-items: center;
@@ -239,3 +241,6 @@
   gap: 6px;
 }
 .scape-settings .composition-bento-starters button span { min-width: 0; text-align: center; }
+/* The menu of a folder, above its page. */
+.composition-bento-menu-layer { position: fixed; inset: 0; z-index: 78; pointer-events: none; }
+.composition-bento-menu { position: absolute; min-width: 240px; translate: 0 calc(-100% - 18px); }

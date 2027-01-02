@@ -1,6 +1,8 @@
 import { createContext, startTransition, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { startCardSlide } from '../../profile/cardSlide.js';
+import { stepThroughDoor } from '../../profile/doorStep.js';
+import { PHONE_WIDTH } from '../../ui/useMediaQuery.js';
 import { areLinkedProfiles } from '../../profile/linkedProfiles/confirmedLinks.js';
 import { supportsTypedSnapshots } from './typedSnapshots.js';
 import { publicSection, resolveApplicationDestination } from './applicationNavigation.js';
@@ -16,11 +18,13 @@ const hasTabs = page => !page.target && !page.worksEditorId;
 // page to another's. Through a door of the Profile page, and to the same maker's
 // linked profile, the works slide instead (cardSlide.js). The new page says when it is laid out by
 // calling `chrome.current.ready()`; until then the snapshot stays on screen.
+// On a phone a door opens in one short step instead (doorStep.js). `shown`: the
+// browser animated the change itself, as an iPhone does for a swipe back.
 export function usePageTransition(authority) {
   const account = useRef(authority);
   account.current = authority;
   const chrome = useRef(null);
-  const changeRoute = useCallback((previous, next, setRoute) => {
+  const changeRoute = useCallback((previous, next, setRoute, shown = false) => {
     const pending = chrome.current;
     // Studio replaces its generic URL with the active document during mount.
     if (pending?.route === previous && previous.editor && !previous.workId && next.workId
@@ -34,6 +38,10 @@ export function usePageTransition(authority) {
     const from = resolveApplicationDestination(previous, account.current);
     const to = resolveApplicationDestination(next, account.current);
     const commit = () => setRoute(next);
+    if (shown) {
+      commit();
+      return;
+    }
     const publicTabChange = from.kind === 'public' && to.kind === 'public'
       && (publicSection(from) !== publicSection(to) || from.target?.moduleId !== to.target?.moduleId);
     const managerChange = from.kind === 'studio' && to.kind === 'studio'
@@ -45,6 +53,10 @@ export function usePageTransition(authority) {
     // The pages behind the doors are all read already: they show at once.
     const throughDoor = from.kind === 'public' && to.kind === 'public' && profilePages
       && from.address === to.address && from.scape !== to.scape;
+    if (throughDoor && matchMedia(PHONE_WIDTH).matches) {
+      stepThroughDoor(commit, to.scape);
+      return;
+    }
     const handoff = supportsTypedSnapshots() && (profileChange || throughDoor || from.address && from.address === to.address
       && pageChanges && ![from.kind, to.kind].includes('pending'));
     if (!handoff) {

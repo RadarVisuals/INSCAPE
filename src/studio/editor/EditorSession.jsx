@@ -6,7 +6,7 @@ import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createSpacePreferencesStore } from './spacePreferences.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
-import { restoreMenus } from '../composition/doorNeeds.js';
+import { freeMenuCell } from '../composition/doorNeeds.js';
 import { createCompositionTextMeasure } from '../composition/measureCompositionText.jsx';
 import { StartupDestinationContext, StartupDestinationReady } from '../../signIn/StartupDestinationContext.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
@@ -104,7 +104,7 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
     // Switch first: failed persistence must leave the originating scope usable.
     if (!openStudioSpace(store, id, props.publishedResolution)) throw compositionSaveError(store);
     composition?.release();
-    restoreMenus(store, id);
+    freeMenuCell(store, id);
     const opened = openEditor(id);
     setComposition(opened);
     setOpeningError(null);

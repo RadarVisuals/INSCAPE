@@ -3,7 +3,9 @@ import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Equa
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
-import { doorWork, folderIds, PageDoors, worksLabel } from '../../profile/doors.js';
+import { doorWork, folderIds, worksLabel } from '../../profile/doors.js';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+import EditorFolderMenu from './EditorFolderMenu.jsx';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
@@ -692,8 +694,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
   const cardEditing = useCardEditing({ context, selected, host: cardLayer, onError: setError,
-    disabled: blocked || previewing || Boolean(dragging || context.doors || context.editingCellId) });
-  typeOnCard.current = blocked || context.doors ? () => {} : cardEditing.openFirst;
+    disabled: blocked || previewing || Boolean(dragging || context.editingCellId) });
+  typeOnCard.current = blocked ? () => {} : cardEditing.openFirst;
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
   const scapeProps = useRef(null);
   scapeProps.current = { light: lightScape, composition, run, previewSettings, cancelPreview, blocked,
@@ -729,14 +731,14 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   // Cells sit on the canvas; its name and resize handles on what lies around it.
   const colors = { ...composition, ...context.paintedAppearance };
   const profilePage = isProfilePage(store.getCompositionId());
-  const cardScale = useProfilePageScale(profilePage || context.doors ? composition : null);
+  const cardScale = useProfilePageScale(profilePage ? composition : null);
   const bentoGround = !context.onProfile && canvasColor(colors) || themeCanvasColor(mode);
   const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
     {!context.onProfile && <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />}
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
-      <PageDoors.Provider value={context.doors}><CompositionPresentation snapshot={scapeSnapshot}><div ref={cardLayer} className="composition-camera-follow">
+      <CompositionPresentation snapshot={scapeSnapshot}><div ref={cardLayer} className="composition-camera-follow">
         {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
           const transform = view.presentationTransforms?.[cell.id] || view.transforms[cell.id];
           const r = transform?.frame || compositionModuleWindow(composition, cell.id);
@@ -809,7 +811,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                 borderRadius: (cell.radius || 0) * view.scale * factor }} />
           </Fragment>;
         })}
-      </div></CompositionPresentation></PageDoors.Provider>
+      </div></CompositionPresentation>
     </div>
     <div className="composition-bento-line-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       <div ref={lineLayer} className="composition-camera-follow">
@@ -817,6 +819,10 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           appearance={profilePage ? profilePageLines(context.paintedInnerLines, mode) : context.paintedInnerLines} bounds={area} style={project(area)} />
       </div>
     </div>
+    {context.doors && <div className="composition-bento-menu-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, color: surroundInk['--page-ink'] }}>
+      <EditorFolderMenu doors={context.doors} place={project(area)} address={view.profileAddress}
+        identityPresentation={composition.identityPresentation} onOpen={id => goInto({ id: id || LANDING_ID })} disabled={blocked} />
+    </div>}
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools
       style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(bentoGround) }}>
       {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
@@ -833,8 +839,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
           title={CELL_HINT}
           role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} grid cell`}
-          onPointerMove={cell.tile === 'profile' && context.doors
-            ? event => { event.currentTarget.title = context.cellHintAt(cell, { x: event.clientX, y: event.clientY }) || CELL_HINT; } : undefined}
           onPointerDown={event => {
             if (event.target !== event.currentTarget) return;
             if (event.shiftKey && event.button === 0) {
@@ -880,7 +884,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               onAdd={blocked || previewing ? undefined : addToCell} folders={profilePage} />}
           {naming === cell.id && !blocked && <FolderName name={context.folderAt(cell.id)?.name || ''} fontSize={DOOR_NAME * view.scale}
             onSave={name => renameFolder(cell.id, name)} onClose={() => { setNaming(null); hostRef.current?.focus({ preventScroll: true }); }} />}
-          {cell.tile === 'profile' && !context.doors && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
+          {cell.tile === 'profile' && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
             ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
               : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
@@ -917,8 +921,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             title="Drag to resize the cells on both sides. Hold Alt to skip snapping"
             onPointerDown={event => start(event, line.owner, line.edge, true)} />;
         })}
-      {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-name"
-        style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET, ...surroundInk }}>
+      {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-name" data-below={Boolean(context.doors) || undefined}
+        style={{ left: project(area).left, top: context.doors ? project(area).top + project(area).height + BENTO_RESIZE_OUTSET : project(area).top - BENTO_RESIZE_OUTSET, ...surroundInk }}>
         <button type="button" className="composition-bento-frame-button"
           data-selected={frameSelected || undefined} aria-pressed={frameSelected} title={cells.length ? 'Select the canvas: add a column or row, and open its settings' : 'Select the canvas: resize it, and open its settings'}
           onPointerDown={event => event.stopPropagation()} onClick={selectFrame}><Frame aria-hidden="true" />Canvas</button>

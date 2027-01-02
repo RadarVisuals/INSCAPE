@@ -28,7 +28,7 @@ Use these words everywhere, in the buttons and in the code:
 | --- | --- |
 | **Scape** | What you make in the studio: assets, text and shapes in layers on a canvas |
 | **Draft** | A scape saved locally in the browser |
-| **Published** | A scape that is in the Gallery |
+| **Published** | A scape that is online: in the Gallery, or as the Profile page or a folder on it |
 | **Exhibition** | Not built yet: a scape in which published works hang, to walk along in the Gallery |
 | **Canvas** | The surface on which you build a scape |
 | **My Inscape** | The owner's home button: back to your own space |
@@ -61,11 +61,13 @@ profile's works slide in. The page empties from its edges and then fills from it
 middle, so no work slides under another.
 The Profile page is one composed screen, and grows through folders: a tile
 that shows one work, the name of the folder and how many works it holds. Such a tile is a door: through it the
-card goes along and turns into the index. On the Profile page it says who the maker is; in a folder it is a clean
-menu: an arrow back to the Profile page, and every folder as an icon with its cover, like the apps on a phone, with the one you are in marked. No text stands on it; a folder's name shows on hover.
-Icons keep their size whatever the card's. The index looks like the card on the Profile page until you give it a background of its own, which then holds in every folder. It is the same in the editor,
-in Preview and for visitors. Each door's picture is on its tile, on the index, and as the leading work in its own folder. It never goes deeper than Profile page,
+card gives way to the menu of the folder: one row above the works, the same size and in the same place in every folder.
+The maker's picture with a small arrow leads back to the Profile page, and every folder is an icon with its cover. The one you are in is bright
+with a dot under it, the others are dimmed. No text stands on it; names show on hover. It is no cell, so the whole page is for the works.
+A folder made when the menu still was a cell shows without that cell, and its maker finds it that way in Studio. It is the same in the editor,
+in Preview and for visitors. Each door's picture is on its tile, in the menu, and as the leading work in its own folder. It never goes deeper than Profile page,
 folder, work, and every folder has its own link. A folder lies on the same background as the Profile page, so it has no canvas color of its own.
+On a phone there is no slide: a folder opens at once from the tile that was pressed, and going back is a short fade.
 The browser's back button takes one step at a time: it closes an open work or window first, then goes back a page. In Studio every room is a page.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
@@ -90,7 +92,7 @@ along the works and Enter opens one.
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
 It has two levels:
-- *Grid*: the archive, every published scape at a glance.
+- *Grid*: the archive, every published scape at a glance. The Profile page and the folders on it are not among them.
 - *Work*: step into a work and it fills the screen, uncropped, over the grid,
   softened into black. Its information opens at the left and never changes the
   size of the work: title, maker, description, attachments (a Writing text, later music and more),
@@ -144,15 +146,13 @@ assets from your library:
   unless you choose otherwise, and cells in one column or row become the same size
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
   the scape opens full screen; publishing the page publishes the scapes on it.
-  On the Profile page such a tile can become a folder: your card takes an empty cell in the scape, or a new
-  column once you agree; it never replaces a work
+  On the Profile page one press makes such a tile a folder.
 - *Folder*: "Add a folder" in an empty cell of the Profile page. You pick works in the Library, the first
   one is on the tile, and you type the name on the tile; you never leave the page. With the tile selected a
   strip under the page holds its works: click one to put it on the tile, take one out, drag for another
   order, or drag more in from the Library, up to fifteen. Like any cell the tile has a Frame and a colour of its
   own; the name lies on that colour. A double-click goes into the folder, a bento of
-  its own with your card, now the index, on the left and the first work large; "Profile page / name" at the top leads back.
-  You can move and size that index, but not remove it: for visitors it is the way back.
+  its own with the first work large; "Profile page / name" at the top and the menu above the works lead back.
   Works put in or taken out rearrange that bento until you arrange it yourself. Folders are not among your
   scapes. Taking a folder off the page puts it there, and never touches your Library
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.

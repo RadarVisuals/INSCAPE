@@ -15,7 +15,6 @@ import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { orderMatters } from '../composition/editorCellGeometry.js';
 import { slideOf } from '../composition/cellSlides.js';
 import { deletionName, namedRecords } from '../composition/cellNames.js';
-import { MENU_STAYS } from '../composition/doorNeeds.js';
 import { pointedWork } from '../composition/nftDetails.js';
 import LayerThumbnail, { CellThumbnail } from './LayerThumbnail.jsx';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
@@ -93,7 +92,6 @@ export default function SpaceLayers({ open, hidden, historyBlocked, hostRef }) {
   // panel closed, it floats above the page, so the grid stays in view.
   const requestDelete = (ids, id, cellId = cellOwners.get(ids[0]), floating = false, workId = null) => {
     returnFocus.current = document.activeElement;
-    if (cellContext?.doors && ids.some(item => cellsById.get(item)?.tile === 'profile')) return refuse('This cannot be deleted', MENU_STAYS);
     const parents = layers.filter(layer => layer.children?.includes(id) || layer.children?.includes(cellId)).map(layer => layer.id);
     const folderId = groupOwners.get(ids[0])?.id;
     setExpanded(current => [...new Set([...current, ...parents, ...[cellId, folderId].filter(Boolean)])]);

@@ -70,8 +70,8 @@ test('a Profile page goes offline with its folders', () => stage.play('unpublish
   const guest = await visitor();
   const gallery = guest.getByRole('button', { name: /^gallery$/iu }).first();
   await guest.goto(`${origin}/?view=${MAKER.address}`);
-  await gallery.click();
-  await guest.getByText('Folder 1').first().waitFor();
+  await guest.getByRole('button', { name: /^go to folder 1/iu }).waitFor();
+  assert.equal(await gallery.count(), 0, 'a folder is only on the Profile page');
 
   await page.goto(origin);
   await openOwnPage(page);

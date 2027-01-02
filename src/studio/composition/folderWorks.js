@@ -5,18 +5,18 @@ import { splitCompositionBentoCell } from './compositionBentoGrid.js';
 import { editCellSlides, slideOf, withCaptions } from './cellSlides.js';
 import { placeCompositionLayout } from './compositionLayoutGenerator.js';
 import { compositionReadingOrder } from './compositionResponsiveImages.js';
-import { MENU_CELL } from './doorNeeds.js';
 import { cellIsFree, compositionModuleWindow, isEmptySpace, reconcileCompositionCells, withCompositionModuleWindow } from './compositionEditorDocument.js';
 
 // The bento inside a folder of the Profile page, changed from outside it: the
 // works in it, one more, one less, another order. A folder keeps its own layout
-// (the card, a large first work, the rest in rows) until the maker moves a line
+// (a large first work, the rest in rows) until the maker moves a line
 // in it. From then on their layout stays, and only the cells involved change.
 
-// One cell of the sixteen is for the profile card, the way back.
 export const MAX_FOLDER_WORKS = 15;
 const PAGE = { width: 1920, height: 1080 }, SPACING = { gap: 16, padding: 16 };
-const CARD_SHARE = .2, ROW_UP_TO = 3;
+const ROW_UP_TO = 3;
+// Folders from before the menu stood above the works, without the column it had.
+const NARROWER_WIDTH = 1526;
 
 // Splits a length into equal parts with the gap between them, on whole pixels.
 function parts(count, start, length) {
@@ -26,18 +26,17 @@ function parts(count, start, length) {
 const rowOf = (count, { left, top, width, height }) =>
   parts(count, left, width).map(part => ({ left: part.start, top, width: part.size, height }));
 
-// The card on the left, and beside it up to three works in one row, or a large
-// first work with the others in rows. Without works there is one cell for them.
-export function folderRectangles(count) {
+// Up to three works in one row, or a large first work with the others in rows
+// beside it. Without works there is one cell for them.
+export function folderRectangles(count, pageWidth = PAGE.width) {
   const { gap, padding } = SPACING, height = PAGE.height - 2 * padding;
-  const card = { left: padding, top: padding, width: Math.round((PAGE.width - 2 * padding) * CARD_SHARE), height };
-  const left = card.left + card.width + gap, width = PAGE.width - padding - left;
-  if (count <= ROW_UP_TO) return [card, ...rowOf(Math.max(1, count), { left, top: padding, width, height })];
+  const left = padding, width = pageWidth - 2 * padding;
+  if (count <= ROW_UP_TO) return rowOf(Math.max(1, count), { left, top: padding, width, height });
   const large = { left, top: padding, width: Math.round(width * (count > 9 ? .36 : .44)), height };
   const beside = { left: left + large.width + gap, width: width - large.width - gap };
   const others = count - 1, rows = parts(others < 10 ? 2 : 3, padding, height);
   let placed = 0;
-  return [card, large, ...rows.flatMap((row, index) => {
+  return [large, ...rows.flatMap((row, index) => {
     const share = Math.ceil((others - placed) / (rows.length - index));
     placed += share;
     return rowOf(share, { ...beside, top: row.start, height: row.size });
@@ -45,7 +44,7 @@ export function folderRectangles(count) {
 }
 
 const near = (a, b) => ['left', 'top', 'width', 'height'].every(key => Math.abs(a[key] - b[key]) <= 1);
-const arrange = (value, works, radius = value.cells.find(cell => cell.tile === 'profile')?.radius || 0) =>
+const arrange = (value, works, radius = value.cells[0]?.radius || 0) =>
   placeCompositionLayout(value, { ...PAGE, radius, rectangles: folderRectangles(works) }, SPACING);
 
 // The cells in the order of the folder's own layout, or null once the maker
@@ -53,9 +52,9 @@ const arrange = (value, works, radius = value.cells.find(cell => cell.tile === '
 function ownLayout(value) {
   const { left, top } = canvasArea(value.canvas);
   const frames = value.cells.map(cell => ({ cell, frame: compositionModuleWindow(value, cell.id) }));
-  const cells = folderRectangles(value.cells.length - 1)
+  const placed = width => folderRectangles(value.cells.length, width)
     .map(rectangle => frames.find(({ frame }) => near(frame, { ...rectangle, left: left + rectangle.left, top: top + rectangle.top }))?.cell);
-  return cells.length === value.cells.length && cells.every(Boolean) && cells[0].tile === 'profile' ? cells : null;
+  return [PAGE.width, NARROWER_WIDTH].map(placed).find(cells => cells.length === value.cells.length && cells.every(Boolean)) || null;
 }
 
 const step = (before, after) => reconcileCompositionCells(before, after, { resizeContents: true, moveContents: true });
@@ -102,7 +101,7 @@ function withRoom(value) {
   if (taking) return { value, cellId: taking.id };
   const own = ownLayout(value);
   if (!own) return splitLargest(value);
-  const arranged = arrange({ ...value, cells: own }, own.length);
+  const arranged = arrange({ ...value, cells: own }, own.length + 1);
   return { value: arranged, cellId: arranged.cells.at(-1).id };
 }
 
@@ -114,14 +113,10 @@ function addWork(value, artwork) {
 }
 export const addFolderWorks = (value, artworks) => artworks.reduce(addWork, value);
 
-// The bento of a new folder on an empty draft: the profile card with these works,
-// in cells as round as the tile of the folder.
+// The bento of a new folder on an empty draft: these works, in cells as round as
+// the tile of the folder.
 export function newFolder(draft, artworks, radius = 0) {
-  const { shapes, cells, ...page } = arrange(draft, 0, radius);
-  const [card] = cells;
-  const named = shapes.map(shape => shape.id === card.id ? { ...shape, name: MENU_CELL } : shape);
-  const empty = { ...page, showFrame: false, shapes: named, cells: cells.map(cell => cell === card ? { ...cell, tile: 'profile' } : cell) };
-  return addFolderWorks(step(draft, empty), artworks);
+  return addFolderWorks(step(draft, { ...arrange(draft, 0, radius), showFrame: false }), artworks);
 }
 
 function withoutCell(value, id) {
@@ -129,7 +124,7 @@ function withoutCell(value, id) {
   const keep = item => item.id !== id;
   const rest = { ...value, cells: (own || value.cells).filter(keep), shapes: value.shapes.filter(keep),
     canvas: { ...value.canvas, shapes: value.canvas.shapes.filter(keep) } };
-  return own ? arrange(rest, rest.cells.length - 1) : rest;
+  return own ? arrange(rest, rest.cells.length) : rest;
 }
 
 // Takes a work out. Its cell goes with it when that held nothing else, except
@@ -140,7 +135,7 @@ export function removeFolderWork(value, id) {
     canvas: { ...value.canvas, imageModules: value.canvas.imageModules.filter(image => image.id !== id) } });
   if (!cell || cell.strips) return without;
   if (cell.slides) return withoutEmptySlide(without, cell, slideOf(cell, id));
-  if (cell.members.length > 1 || cell.href || value.cells.filter(item => item.tile !== 'profile').length === 1) return without;
+  if (cell.members.length > 1 || cell.href || value.cells.length === 1) return without;
   return step(without, withoutCell(without, cell.id));
 }
 

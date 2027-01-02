@@ -1,12 +1,13 @@
-// The profile card is the one thing that stays when a visitor goes through a
-// door of the Profile page, to another door, back, or to the same maker's other
-// profile. The card takes the shape of the other card, the works around it slide
-// away as tiles and the other page's works slide into their places. The picture
+// A visitor goes through a door of the Profile page, to another door, back, or to
+// the same maker's other profile. The works slide away as tiles and the other
+// page's works slide into their places. The profile card takes the shape of the
+// card on the other profile, and gives way to the menu of a folder. The picture
 // of a door travels: from its tile to its work on the page behind it, and into
-// the card while the visitor is elsewhere. The page change itself is
+// that menu while the visitor is elsewhere. The page change itself is
 // pageTransition.js; this gives the parts their names and their moves.
 
 const CARD = 'slide-card';
+const MENU = 'slide-menu';
 const WORDS = 'slide-words';
 const FOOT = 'slide-foot';
 const HEADER = 'slide-header';
@@ -103,7 +104,11 @@ function namePage(prefix, leaves = false) {
   const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   const inView = node => overlaps(box(node), view);
   const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(cell => !insideTile(cell) && inView(cell));
-  const card = cells.find(cell => [...cell.querySelectorAll('.composition-profile-card[data-tile="profile"]')].some(node => !insideTile(node)));
+  // In a folder the menu above the works stands in for the card. It is no card:
+  // the two give way to each other, each in its own place.
+  const menu = landing.querySelector('.folder-menu');
+  const card = menu ? inView(menu) && menu
+    : cells.find(cell => [...cell.querySelectorAll('.composition-profile-card[data-tile="profile"]')].some(node => !insideTile(node)));
   const named = [], grounds = [];
   const name = (node, value) => {
     if (!node) return;
@@ -111,11 +116,13 @@ function namePage(prefix, leaves = false) {
     named.push(node);
   };
   const cardBox = card && box(card);
-  name(card, CARD);
+  name(card, menu ? MENU : CARD);
   // Taken apart from the card, its words keep their size while the card
   // itself stretches into the other card's shape.
-  name(card?.querySelector(':is(.persona-swipe, .card-index, .visitor-profile-body, .visitor-card-back)'), WORDS);
-  name(card?.querySelector('.profile-card-foot'), FOOT);
+  if (card) {
+    name(card.querySelector(':is(.persona-swipe, .visitor-profile-body, .visitor-card-back)'), WORDS);
+    name(card.querySelector('.profile-card-foot'), FOOT);
+  }
   name(page.querySelector('.visitor-header, .studio-visitor-bar'), HEADER);
   const out = node => wayOut(box(node), cardBox, view);
   const doors = doorPictures(landing, inView).map(door => {

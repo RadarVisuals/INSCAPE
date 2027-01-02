@@ -190,6 +190,12 @@
     }
     &::view-transition-old(slide-card) { animation: slide-fade-out 120ms 420ms ease both; }
     &::view-transition-new(slide-card) { animation: slide-fade-in 300ms 120ms ease both; }
+    /* Between a card and the menu of a folder nothing stretches: one goes, the other comes. */
+    &::view-transition-group(slide-menu) { z-index: 2; }
+    &::view-transition-old(slide-card):only-child, &::view-transition-old(slide-menu):only-child { animation: slide-fade-out 200ms 60ms ease both; }
+    &::view-transition-new(slide-card):only-child, &::view-transition-new(slide-menu):only-child { animation: slide-fade-in 280ms 380ms ease both; }
+    &::view-transition-old(slide-menu) { animation: slide-fade-out 200ms 120ms ease both; }
+    &::view-transition-new(slide-menu) { animation: slide-fade-in 200ms 120ms ease both; }
     /* The words of each card keep their own size and give way to each other. */
     &::view-transition-old(slide-words), &::view-transition-new(slide-words),
     &::view-transition-old(slide-foot), &::view-transition-new(slide-foot) {

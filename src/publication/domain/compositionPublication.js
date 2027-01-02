@@ -5,7 +5,7 @@ import { compositionContent, compositionDetails, publishedCompositions, sharedPr
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
 import { withCurrentAssetFacts, withKnownFacts } from './currentAssetFacts.js';
-import { cellScape, reachedScapes } from './compositionLinks.js';
+import { folderIds, reachedScapes } from './compositionLinks.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
@@ -60,18 +60,16 @@ export function compositionPublicationCandidates({ record, assetRecords, profile
     } catch (error) { return { ...compositionDetails(item), error: error.message }; }
   });
 }
-// The folders on a page: its tiles that show one work of the scape behind them.
-const folderIdsOn = content => (content?.cells || []).filter(cell => cell.scapeWork).map(cell => cellScape(content, cell)?.source.compositionId);
 // The names of the folders on a page that have no work to show yet.
 function emptyFolders(content, candidates) {
-  const ids = folderIdsOn(content);
+  const ids = folderIds(content);
   return candidates.filter(({ id, content: folder }) => ids.includes(id) && folder && !folder.imageModules?.some(image => image.artwork?.asset))
     .map(item => item.name);
 }
 export function compositionPublicationChanges(candidates, previous, assetRecords) {
   const comparable = value => canonical(withKnownFacts(value, assetRecords));
   const published = previous ? publishedCompositions(previous) : [];
-  const folders = folderIdsOn(candidates.find(item => item.id === LANDING_ID)?.content);
+  const folders = folderIds(candidates.find(item => item.id === LANDING_ID)?.content);
   return candidates.map(({ document, error, ...entry }) => {
     const before = published.find(item => item.id === entry.id);
     return { id: entry.id, name: entry.id === LANDING_ID ? 'Profile page' : entry.name, error, first: !before, folder: folders.includes(entry.id), emptyFolders: emptyFolders(entry.content, candidates),
@@ -149,7 +147,7 @@ export function withFoldersOfPage(document, ids) {
   if (!ids.includes(LANDING_ID)) return ids;
   const online = publishedCompositions(document);
   const contentOf = id => online.find(item => item.id === id)?.content;
-  const folders = folderIdsOn(contentOf(LANDING_ID)).filter(id => !ids.includes(id) && contentOf(id));
+  const folders = folderIds(contentOf(LANDING_ID)).filter(id => !ids.includes(id) && contentOf(id));
   const going = new Set([...ids, ...folders]);
   const kept = reachedScapes(online.map(item => item.id).filter(id => !going.has(id)), contentOf);
   return [...going].filter(id => ids.includes(id) || !kept.includes(id));

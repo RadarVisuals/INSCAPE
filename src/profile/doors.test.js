@@ -6,15 +6,14 @@ const address = `0x${'a'.repeat(40)}`;
 const frame = (left, top, width, height) => ({ left, top, width, height });
 const image = id => ({ id, artwork: { asset: { name: id } } });
 
-// Cells with one image each, side by side; `card` puts the profile card first.
-function scape(works, { card = true } = {}) {
+// Cells with one image each, side by side.
+function scape(works) {
   const placed = works.map(({ id, width, slides }) => ({ id, slides, position: { left: 0, top: 0 }, width }));
   return {
     imageModules: placed.map(({ id, width }) => ({ ...image(id), width, height: 100 })),
     texts: [], shapes: [],
     canvas: { imageModules: placed.map(({ id, position }) => ({ id, open: true, position })), shapes: [], texts: [] },
-    cells: [...(card ? [{ id: 'shape:card', members: [], tile: 'profile' }] : []),
-      ...placed.map(({ id, slides }) => ({ id: `shape:${id}`, members: [id], ...(slides && { slides }) }))],
+    cells: placed.map(({ id, slides }) => ({ id: `shape:${id}`, members: [id], ...(slides && { slides }) })),
   };
 }
 const link = id => ({ id: `link:${id}`, kind: 'source', source: { profileAddress: address, compositionId: id }, destination: null });
@@ -41,14 +40,14 @@ test('an empty folder still has a door, without a work', () => {
   assert.deepEqual(door, { id: 'composition:night', name: 'Night', count: 0, work: null });
 });
 
-test('only a scape with the profile card has a door, once, in reading order', () => {
+test('only a scape with a work on its tile has a door, once, in reading order', () => {
   const entries = [
     { id: 'composition:night', name: 'Night', draft: scape([{ id: 'image:a', width: 100 }]) },
     { id: 'composition:waves', name: 'Waves', draft: scape([{ id: 'image:b', width: 100 }, { id: 'image:c', width: 200 }]) },
-    { id: 'composition:plain', name: 'Plain', draft: scape([{ id: 'image:d', width: 100 }], { card: false }) },
+    { id: 'composition:plain', name: 'Plain', draft: scape([{ id: 'image:d', width: 100 }]) },
   ];
   const doors = pageDoors(page([{ id: 'composition:night', left: 400, scapeWork: 'image:a' },
-    { id: 'composition:plain', left: 200, scapeWork: 'image:d' }, { id: 'composition:waves', left: 0, scapeWork: 'image:b' },
+    { id: 'composition:plain', left: 200 }, { id: 'composition:waves', left: 0, scapeWork: 'image:b' },
     { id: 'composition:waves', left: 600, scapeWork: 'image:c' }]), entries);
   assert.deepEqual(doors.map(door => [door.name, door.count, door.work.id]),
     [['Waves', 2, 'image:b'], ['Night', 1, 'image:a']]);

@@ -17,7 +17,7 @@ import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetail
 import { readPublishedScapes, recoverPublishedScape } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor,
   setCompositionCellScapeView, setCompositionCellScapeWork, asVisitorsSeeIt } from './scapeTiles.js';
-import { assertMenuStays, doorNeeds, withProfileCard } from './doorNeeds.js';
+import { doorReason } from './doorNeeds.js';
 import { createFolderActions } from './folderActions.js';
 import { cardLookFor, keepCardLook } from './cardLook.js';
 import { leadingWork } from '../../profile/doors.js';
@@ -170,7 +170,6 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const commit = (candidate, opts = {}, targetCell = editingCell) => {
     commitFailure = null;
     if (!writable()) return reject('editor_unavailable');
-    assertMenuStays(rootStore, documentId, underlying.getSnapshot(), candidate);
     pendingPage = null;
     try {
       const saved = underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText, opts.asLayer), opts);
@@ -187,7 +186,6 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     const before = presentation ? reconcileCompositionCells(original,
       { ...original, canvas: compositionSpace(structuredClone(presentation), original.canvas) }) : original;
     const composition = make(before);
-    assertMenuStays(rootStore, documentId, original, composition);
     if (changesLockedArtwork(original, composition)) throw lockedLayerError();
     if (same(composition, original)) return true;
     if (!underlying.commitCompletedOperation(composition, { expectedGeneration: generation, historyLabel: label, cellReconciliation: reconciliationOptions,
@@ -375,9 +373,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       return mutate(value => ({ ...value, identityPresentation: change(value.identityPresentation) }), 'Edit card');
     },
-    // Makes a cell of the Profile page a door to a scape, on which the profile
-    // card then has a place. `addColumn`: the maker agreed to a new column there.
-    placeDoor(cellId, scapeId, expectedGeneration, presentation, { addColumn = false } = {}) {
+    // Makes a cell of the Profile page a door to a scape.
+    placeDoor(cellId, scapeId, expectedGeneration, presentation) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
@@ -385,16 +382,10 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!scape || scape.reason) throw new Error(scape?.reason || 'Choose one of your other scapes.');
       const source = { profileAddress: profile, compositionId: scapeId };
       setCompositionCellScape(underlying.getSnapshot(), cellId, source);
-      const target = api.readComposition(scapeId), needs = doorNeeds(target);
-      if (needs.reason) throw new Error(needs.reason);
-      if (needs.card === 'column' && !addColumn) throw new Error(`“${scape.name}” has no empty cell for your profile card.`);
+      const target = api.readComposition(scapeId), reason = doorReason(target);
+      if (reason) throw new Error(reason);
       const { id: work } = leadingWork(asVisitorsSeeIt(target).draft);
       bringScapeHere(cellId, scapeId);
-      if (needs.card !== 'there') {
-        if (!rootStore.updateSpaceContent(scapeId, draft => withProfileCard(draft, needs), 'Give the profile card a place'))
-          throw new Error('Your profile card could not be saved on that scape. Your saved work is unchanged.');
-        scapeEdits += 1;
-      }
       return mutate(value => setCompositionCellScapeWork(setCompositionCellScape(value, cellId, source), cellId, work),
         'Make it a folder', presentation, { resizeContents: true, moveContents: true });
     },

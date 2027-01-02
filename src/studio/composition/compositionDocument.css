@@ -105,6 +105,11 @@
 @media (hover: hover) {
   .composition-cell-group:has(> .composition-scape-open:hover) .composition-door .composition-image { filter: brightness(1.14); }
 }
+/* A finger sees at once that the tile took the press. */
+@media (hover: none) {
+  .composition-scape-open { -webkit-tap-highlight-color: transparent; }
+  .composition-cell-group:has(> .composition-scape-open:active) .composition-door .composition-image { filter: brightness(1.25); transition: none; }
+}
 /* One pixel over the cell's edge all round, which the cell cuts off: a preview
    is as large as whole pixels allow and would leave a line of the cell showing. */
 .composition-scape-tile { position: absolute; inset: -1px; pointer-events: none; }
