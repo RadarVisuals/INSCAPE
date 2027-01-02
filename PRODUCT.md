@@ -67,6 +67,7 @@ with a dot under it, the others are dimmed. No text stands on it; names show on 
 A folder made when the menu still was a cell shows without that cell, and its maker finds it that way in Studio. It is the same in the editor,
 in Preview and for visitors. Each door's picture is on its tile, in the menu, and as the leading work in its own folder. It never goes deeper than Profile page,
 folder, work, and every folder has its own link. A folder lies on the same background as the Profile page, so it has no canvas color of its own.
+On a phone there is no slide: a folder opens at once from the tile that was pressed, and going back is a short fade.
 The browser's back button takes one step at a time: it closes an open work or window first, then goes back a page. In Studio every room is a page.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.

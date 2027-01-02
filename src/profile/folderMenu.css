@@ -2,7 +2,7 @@
 .folder-menu { --icon: 40px; display: flex; align-items: center; gap: 18px; width: max-content; max-width: 100%; }
 .folder-menu button {
   appearance: none; flex: none; margin: 0; padding: 0; border: 0;
-  background: none; color: inherit; cursor: pointer; pointer-events: auto;
+  background: none; color: inherit; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
 }
 .folder-menu button:is([aria-current], :disabled) { cursor: default; }
 .folder-menu-home { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
@@ -40,6 +40,8 @@
   .folder-menu-place:not(:disabled):hover > .folder-menu-icon { opacity: 1; }
   .folder-menu-home:not(:disabled):hover > svg { translate: -2px; }
 }
+/* A finger sees at once what it pressed. */
+.folder-menu button:active { opacity: .6; }
 /* Large enough for a finger. */
 @media (max-width: 700px), (pointer: coarse) { .folder-menu { --icon: 44px; } }
 
