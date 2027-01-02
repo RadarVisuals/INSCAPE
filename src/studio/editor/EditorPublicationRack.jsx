@@ -17,6 +17,8 @@ import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
 import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
 import { publishedAvatarRecord } from '../../publication/domain/publishedAvatarRecord.js';
+import { publishedCompositions } from '../../publication/domain/publishedCompositions.js';
+import { galleryEntries } from '../../profile/landingEntry.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { isCompositionCollection, LANDING_ID } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
@@ -32,8 +34,11 @@ import { publishedProfileResolutionStore } from '../../publication/state/publish
 import { useReadAgain } from '../../publication/state/useReadAgain.js';
 import '../../publication/publishWindow.css';
 
-// Where the maker sees what went online: the Profile page is not in the Gallery.
-const showsOnProfile = ids => !ids.length || ids.includes(LANDING_ID);
+// Where the maker sees what went online: the Profile page and its folders are not in the Gallery.
+function showsOnProfile(ids, document) {
+  const gallery = galleryEntries(publishedCompositions(document).map(({ id, content }) => ({ id, draft: content })));
+  return ids.includes(LANDING_ID) || !gallery.some(({ id }) => ids.includes(id));
+}
 
 export default function EditorPublicationRack({ galleryRemoval, ...props }) {
   if (galleryRemoval) {
@@ -220,7 +225,7 @@ const HELD_NOTES = {
 
 function changeNote(item, goesAlong, heldAs) {
   if (heldAs) return HELD_NOTES[heldAs];
-  if (goesAlong) return `${item.folder ? 'A folder on your Profile page' : 'Placed on a page you publish'}, so it goes along, also to your Gallery`;
+  if (goesAlong) return `${item.folder ? 'A folder on your Profile page' : 'Placed on a page you publish'}, so it goes along${item.folder ? '' : ', also to your Gallery'}`;
   return item.first ? 'Not online yet' : 'Changed since you last published';
 }
 
@@ -466,7 +471,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       setOperationPhase('PUBLISHED');
       setMessage('Done. It is live.');
       onPublished?.({ ...confirmed.result, transactionHash: confirmed.receipt?.transactionHash || confirmed.transactionHash },
-        { destination: selectedIds && showsOnProfile(selectedIds) ? 'profile' : 'gallery' });
+        { destination: selectedIds && showsOnProfile(selectedIds, confirmed.result.document) ? 'profile' : 'gallery' });
     } catch (error) {
       if (!mounted.current) return;
       setMessage(error?.message || 'What is online could not be checked. Try again.');
@@ -576,7 +581,7 @@ function PublicationRecovery({ recovery, publication, onSettled, onPublished }) 
     publication.reset();
     onSettled(recovery.message);
     if (acknowledged.result) onPublished?.({ ...acknowledged.result, transactionHash: recovery.record?.transactionHash },
-      { destination: showsOnProfile(acknowledged.result.document.compositions.map(item => item.id)) ? 'profile' : 'gallery' });
+      { destination: showsOnProfile(acknowledged.result.document.compositions.map(item => item.id), acknowledged.result.document) ? 'profile' : 'gallery' });
   };
   return <section className="studio-window-section publish-warning">
     <header><h3>Earlier publication</h3><p role="status">{recovery.message}</p></header>

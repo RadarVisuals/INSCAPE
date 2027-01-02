@@ -295,7 +295,7 @@ function FolderLayout({ blocked, arrangeFolder }) {
     try { arrangeFolder(); setError(''); } catch (failure) { setError(failure.message); }
   };
   return <fieldset disabled={blocked}><legend>Layout</legend>
-    <p className="composition-bento-starter-note">Your card on the left, the first work large, the others beside it. Your works, texts, links and scapes move along.</p>
+    <p className="composition-bento-starter-note">The first work large, the others beside it. Your works, texts, links and scapes move along.</p>
     <Control onClick={arrange}>Arrange the folder again</Control>
     {error && <p role="alert">{error}</p>}
   </fieldset>;

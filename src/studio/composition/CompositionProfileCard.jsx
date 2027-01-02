@@ -3,10 +3,8 @@ import { flushSync } from 'react-dom';
 import { Link2, X } from 'lucide-react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
-import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel, ProfileCardPortrait, cardBack, profileCardName }
+import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel, ProfileCardPortrait, cardBack }
   from '../../profile/ProfileCardContent.jsx';
-import ProfileCardIndex from '../../profile/ProfileCardIndex.jsx';
-import { usePageDoors } from '../../profile/doors.js';
 import PersonaAvatars from '../../profile/linkedProfiles/PersonaAvatars.jsx';
 import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
 import CardContours from '../../profile/CardContours.jsx';
@@ -111,16 +109,14 @@ function CardGround({ model, identity, layout, founder, plain, ink }) {
 // turns over to it. On a published page the card turns by its own button.
 // `edit` makes the texts of a selected card ones to type in (CardField.jsx).
 export default function CompositionProfileCard({ address, identityPresentation, font = null, ink: cellInk = LIGHT_INK,
-  interactive = true, tile = 'profile', layout: ownLayout, picture, overPicture = false, showBack, edit }) {
+  interactive = true, tile = 'profile', layout, picture, overPicture = false, showBack, edit }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
     identity, identityPresentation, contractFacts: { address: { value: address } },
   }), [identity, identityPresentation, address]);
   const model = provided || built;
-  // In a folder the card is the index, which only leads to the page and its folders.
-  const pages = usePageDoors(), index = Boolean(tile === 'profile' && pages?.current);
-  const who = tile === 'profile' && !index;
+  const who = tile === 'profile';
   // On a published page, the profile tile leads to the maker's other profiles.
   const linked = useLinkedPersonas(interactive && who ? address : null);
   // In the Studio it only shows them, so the maker sees the card as it will be.
@@ -130,9 +126,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const others = (linked ? linked.personas.slice(1) : shown).map(other => ({
     address: other, onVisit: () => linked?.visit(other),
   }));
-  // The index looks like the card on the Profile page until it gets a background of its own.
-  const layout = index ? { ...pages.cardLayout, ...model?.brand?.index } : ownLayout;
-  const editing = showBack !== undefined && !index;
+  const editing = showBack !== undefined;
   const back = who && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
   // The side the editor asks for. A turn still under way ends first; the
   // side it lands on is checked again then.
@@ -149,13 +143,11 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const style = { '--tile-ink': ink, '--tile-halo': halo, ...(family && { '--card-heading-font': `'${family}'` }) };
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
-  const openDoor = interactive ? pages?.open : undefined;
-  const card = index ? <ProfileCardIndex name={profileCardName(model)} doors={pages.doors} current={pages.current} onOpen={openDoor} />
-    : turned && back ? <ProfileCardBack back={back} links={interactive} />
+  const card = turned && back ? <ProfileCardBack back={back} links={interactive} />
     : <ProfileCardContent model={model} identity={identity} Heading="h2"
       links={interactive} portrait={false} flip={Boolean(back)} founder={false} edit={edit} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
-    data-over-picture={overPicture || undefined} data-index={index || undefined}
+    data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle, '--card-others': `${Math.min(others.length, 3) * 30}px` }} {...profileTileData(layout)}>
     {tile === 'profile' && <CardGround model={model} identity={identity} layout={layout} founder={founder} ink={ink}
       plain={overPicture || !showsFounderCard(layout)} />}

@@ -1,0 +1,66 @@
+/* The menu above the works of a folder. Its ink is that of the page around it. */
+.folder-menu { --icon: 40px; display: flex; align-items: center; gap: 18px; width: max-content; max-width: 100%; }
+.folder-menu button {
+  appearance: none; flex: none; margin: 0; padding: 0; border: 0;
+  background: none; color: inherit; cursor: pointer; pointer-events: auto;
+}
+.folder-menu button:is([aria-current], :disabled) { cursor: default; }
+.folder-menu-home { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.folder-menu-home > svg { width: 20px; height: 20px; margin-left: -6px; stroke-width: 1.75; }
+.folder-menu .visitor-portrait {
+  display: grid; place-items: center; width: var(--icon); height: var(--icon); overflow: hidden; border-radius: 50%;
+}
+.folder-menu .visitor-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.folder-menu .visitor-portrait:has(> svg) { background: color-mix(in srgb, currentColor 14%, transparent); }
+.folder-menu .visitor-portrait > svg { width: 50%; height: 50%; stroke-width: 1.75; }
+/* The room around the icons holds the dot and the ring of the keyboard, inside what scrolls. */
+.folder-menu-places {
+  position: relative; display: flex; gap: 14px; min-width: 0; margin: -12px -6px; padding: 12px 6px;
+  overflow: auto hidden; scrollbar-width: none;
+}
+.folder-menu-places::-webkit-scrollbar { display: none; }
+.folder-menu-place { position: relative; border-radius: 23%; }
+.folder-menu-icon {
+  position: relative; display: grid; place-items: center; width: var(--icon); height: var(--icon); overflow: hidden;
+  border-radius: 23%; container-type: size; isolation: isolate; opacity: .6; transition: opacity .15s;
+}
+.folder-menu-ground { position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, currentColor 14%, transparent); }
+.folder-menu-icon img { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.folder-menu-icon img[data-turned] { width: 100cqh; height: 100cqw; }
+.folder-menu-icon svg { width: 42cqw; height: 42cqw; stroke-width: 1.75; }
+/* Where you are. A dark cover would not show that by its brightness alone. */
+.folder-menu-place[aria-current] > .folder-menu-icon { opacity: 1; }
+.folder-menu-place[aria-current]::after {
+  content: ''; position: absolute; left: 50%; bottom: -9px; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: currentColor;
+}
+/* Only for someone who goes through the menu with the keyboard. */
+.folder-menu button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (hover: hover) {
+  .folder-menu-place:not(:disabled):hover > .folder-menu-icon { opacity: 1; }
+  .folder-menu-home:not(:disabled):hover > svg { translate: -2px; }
+}
+/* Large enough for a finger. */
+@media (max-width: 700px), (pointer: coarse) { .folder-menu { --icon: 44px; } }
+
+/* On the page: in line with the left edge of the works, which make room for it. */
+.visitor-landing:has(> .folder-menu) {
+  --menu-room: 62px;
+  --works-width: min(100%, var(--landing-full, 100%), calc((var(--landing-room) - 38px - var(--menu-room)) * var(--landing-aspect, 1.6)));
+  row-gap: 8px; padding-block: 14px 24px;
+}
+.visitor-landing > .folder-menu {
+  box-sizing: border-box; justify-self: center; width: var(--works-width);
+  padding-left: calc(var(--works-width) * var(--landing-inset, 0));
+}
+.visitor-landing:has(> .folder-menu) .composition-document-viewport { width: var(--works-width); }
+/* On a phone the works fill the width, and the menu scrolls along with them. */
+@media (max-width: 700px) {
+  .visitor-landing:has(> .folder-menu) { --works-width: 100%; row-gap: 20px; padding-block: 16px; }
+  .visitor-landing > .folder-menu { padding-left: 0; }
+  .visitor-landing[data-bleed]:has(> .folder-menu) { padding: 16px 0 0; }
+  .visitor-landing[data-bleed] > .folder-menu { padding-inline: 16px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .visitor-landing:has(> .folder-menu) { --works-width: 100%; }
+}
