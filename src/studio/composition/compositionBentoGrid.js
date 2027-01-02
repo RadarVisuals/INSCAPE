@@ -23,13 +23,6 @@ export function fitCompositionCanvas(value) {
   const area = fittedCanvasArea(value);
   return area ? { ...value, canvas: { ...value.canvas, area } } : value;
 }
-// Two cells trade places; their contents travel with them.
-export function swapCompositionBentoCells(value, id, other) {
-  const a = compositionModuleWindow(value, id), b = compositionModuleWindow(value, other);
-  if (id === other || ![id, other].every(cell => value.cells.some(item => item.id === cell)) || !a || !b)
-    throw new Error('Choose two available cells.');
-  return applyCompositionBentoFrames(value, [{ id, ...b }, { id: other, ...a }]);
-}
 // The cells of one column or one row, side by side, in the order they lie. Only such
 // a strip can share its room out again without moving a cell outside it.
 export function compositionCellStrip(value, ids) {

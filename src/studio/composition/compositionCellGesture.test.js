@@ -116,7 +116,7 @@ test('dropping a cell on another swaps their places, contents included, in one U
   const gesture = createCompositionCellGesture(origin, a, null, 1);
   assert.equal(gesture({ x: 20, y: 0 }), null, 'still over its own place');
   const proposal = gesture({ x: frame(origin, c).left - frame(origin, a).left, y: 0 });
-  assert.deepEqual(proposal.args, [a, c]);
+  assert.deepEqual(proposal.args, [[a], c]);
   assert.ok(save(f, proposal));
   const after = f.scope.getComposition();
   assert.deepEqual(frame(after, a), frame(before, c)); assert.deepEqual(frame(after, c), frame(before, a));

@@ -5,7 +5,7 @@ import { applyCompositionStarter, applyFolderLayout } from './compositionStarter
 import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { fitBentoFormat } from './bentoFormats.js';
-import { fitCompositionCanvas, resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell, equalizeCompositionCells } from './compositionBentoGrid.js';
+import { fitCompositionCanvas, resizeCompositionBentoFrame, splitCompositionBentoCell, equalizeCompositionCells } from './compositionBentoGrid.js';
 import { followText, followWidth } from '../text/freeTextBox.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
@@ -23,7 +23,8 @@ import { leadingWork } from '../../profile/doors.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers, removeSlideWithWorks } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
-import { addCompositionBentoStrip, moveCompositionBentoCellToEdge } from './compositionBentoEdge.js';
+import { addCompositionBentoStrip } from './compositionBentoEdge.js';
+import { moveCompositionCells, swapCompositionCells } from './compositionCellMove.js';
 import { alignCompositionTexts, fitCompositionText, setCompositionTextFit } from './compositionTextFit.js';
 import { compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells, compositionModuleLimits,
   COMPOSITION_CELL_LIMIT } from './compositionEditorDocument.js';
@@ -326,8 +327,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (action === 'cellScape' && !placeableScapes(api).find(item => item.id === args[1])?.reason) bringScapeHere(...args);
       const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, removeSlide: removeSlideWithWorks, drawCell: (value, ...rest) => startGrid(value, drawCompositionBentoCell(value, ...rest)),
         fitFormat: value => fitBentoFormat(value, documentId), fitCanvas: fitCompositionCanvas, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
-        swapCells: swapCompositionBentoCells, equalCells: equalizeCompositionCells, splitCell: splitCompositionBentoCell,
-        addStrip: addCompositionBentoStrip, moveCellToEdge: moveCompositionBentoCellToEdge,
+        swapCells: swapCompositionCells, equalCells: equalizeCompositionCells, splitCell: splitCompositionBentoCell,
+        addStrip: addCompositionBentoStrip, moveCells: moveCompositionCells,
         fitText: (value, cellId, id, enabled) => {
           const next = setCompositionTextFit(value, cellId, id, enabled);
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
@@ -357,7 +358,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
       const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', removeSlide: 'Remove slide', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', fitCanvas: 'Fit canvas to works', resizeFrame: 'Resize canvas', resizeCell: 'Resize Grid cell',
         swapCells: 'Swap Grid cells', equalCells: 'Make cells the same size', splitCell: 'Split Grid cell',
-        addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
+        addStrip: 'Add Grid column or row', moveCells: 'Move Grid cells',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents', alignTexts: 'Align text',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
