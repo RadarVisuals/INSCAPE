@@ -91,6 +91,13 @@ test('a scape in the Gallery can be dragged by the works in it', () => stage.pla
   assert.equal(await opened.count(), 0, 'a drag does not open the work');
   await work.click();
   await opened.waitFor();
+  // The work closes while the mouse is already pressed for the next one.
+  await guest.mouse.down();
+  await guest.goBack();
+  await opened.waitFor({ state: 'detached' });
+  await guest.mouse.up();
+  await work.click();
+  await opened.waitFor();
 }));
 
 test('visitors read a published article', () => stage.play('read an article', async ({ maker, phoneVisitor, world, origin }) => {

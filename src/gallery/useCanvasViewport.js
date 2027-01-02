@@ -129,7 +129,8 @@ export default function useCanvasViewport({ hostRef, area, items, destinations, 
   }, [layer]);
   const settle = useCallback(() => {
     clearTimeout(settleTimer.current); settleTimer.current = 0;
-    if (!live.current || live.current === settled.current) return;
+    // A viewer that closes under a pressed mouse ends that drag when it is gone.
+    if (!hostRef.current || !live.current || live.current === settled.current) return;
     const landed = rendered.current === live.current, node = layer();
     live.current = settled.current = align(live.current);
     draw(live.current, true);
@@ -138,7 +139,7 @@ export default function useCanvasViewport({ hostRef, area, items, destinations, 
     // soft. Without its own layer for a moment it draws the scape anew.
     node.style.willChange = 'auto';
     requestAnimationFrame(() => requestAnimationFrame(() => { node.style.willChange = ''; }));
-  }, [layer, draw, align]);
+  }, [hostRef, layer, draw, align]);
   // Show a camera immediately by moving what is already drawn. A camera on its
   // way somewhere names its target, so the last drawing on the way is the final one.
   const fills = useCallback(() => !latest.current.whole && matchMedia(UPRIGHT_PHONE).matches, []);
