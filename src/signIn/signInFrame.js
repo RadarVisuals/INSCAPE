@@ -15,7 +15,7 @@ export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
 // edges of small curves coarsely.
 const EYE = '/assets/brand/sign-in-eye.webp';
 const IRIS = '/assets/brand/sign-in-iris.webp';
-export const SIGN_IN_DRAWING = [EYE, IRIS, '500 132px "Inscape Wordmark"'];
+export const SIGN_IN_DRAWING = [EYE, IRIS, '500 132px "Inscape Word"'];
 
 export const ON_PHONE = '@media (max-width: 819px)';
 
@@ -49,6 +49,8 @@ export const signInFrame = (screen, dialog) => `
     --edge: 36px;
     --top: 40px;
     --eye: round(var(--panel) * .323, 1px);
+    /* The pictures have this much room around the eye, so that no edge is cut off. */
+    --eye-room: calc(var(--eye) / 84);
     --eye-top: calc(var(--top) - 1px);
     --word: calc(var(--panel) * .254);
     --word-foot: 64px;
@@ -81,7 +83,7 @@ export const signInFrame = (screen, dialog) => `
       --top: 32px;
       --eye: min(120px, .32 * var(--cover-height));
       --eye-top: calc(23.5px + env(safe-area-inset-top));
-      --word: min((100vw - 80px) / 3.2, .38 * var(--cover-height));
+      --word: min((100vw - 80px) / 3.3, .38 * var(--cover-height));
       --word-foot: calc(20px + .219 * var(--word));
       --link-foot: 32px;
       --last-line: 72px;
@@ -101,18 +103,18 @@ export const signInFrame = (screen, dialog) => `
     display: flex; align-items: flex-end;
     box-sizing: border-box;
     padding: 0 0 calc(var(--word-foot) - .16 * var(--word)) calc(var(--edge) - .0405 * var(--word));
-    background: #000 url('${EYE}') var(--edge) var(--eye-top) / var(--eye) no-repeat;
+    background: #000 url('${EYE}') calc(var(--edge) - var(--eye-room)) calc(var(--eye-top) - var(--eye-room)) / calc(var(--eye) + 2 * var(--eye-room)) no-repeat;
     ${HANGING}
     color: #ebece7;
-    font: 500 var(--word)/1 "Inscape Wordmark", sans-serif;
-    letter-spacing: -.055em;
+    font: 500 var(--word)/1 "Inscape Word", sans-serif;
+    letter-spacing: 0;
     white-space: nowrap;
   }
   /* The iris, which signInEye.js moves by a share of the eye. */
   ${dialog}::after {
     content: '';
-    position: absolute; top: var(--eye-top); left: var(--edge);
-    width: var(--eye); aspect-ratio: 5 / 4;
+    position: absolute; top: calc(var(--eye-top) - var(--eye-room)); left: calc(var(--edge) - var(--eye-room));
+    width: calc(var(--eye) + 2 * var(--eye-room)); aspect-ratio: 172 / 138;
     background: url('${IRIS}') 0 0 / 100% no-repeat;
     translate: var(--eye-x, 0) var(--eye-y, 0);
     pointer-events: none;

@@ -1,3 +1,11 @@
+/* The large word of signing in: the six letters of Google Sans Medium, in which each
+   stands at its own distance from the next, since one distance for all looks uneven. */
+@font-face {
+  font-family: 'Inscape Word';
+  src: url('/assets/visitor/inscape-word.woff2') format('woff2');
+  font-weight: 500; font-display: block;
+}
+
 /* Signing in is always dark and in Inscape's own colours, whatever the device
    or the visited page shows. Colours mixed from others are mixed again here. */
 .startveil[data-portal], .profile-sign-in, connect-modal {

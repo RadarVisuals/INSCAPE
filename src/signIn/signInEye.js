@@ -1,10 +1,10 @@
 // The iris of the eye on the sign-in cover looks at the mouse, slowly. On a touch
 // screen it stands still and only glances aside now and then. Reduced motion keeps it
 // where it is drawn. The eye has several sizes, so places in it and the iris's steps
-// are shares of its width and height.
-const IRIS = { x: .591, y: .36 };
+// are shares of the width and height of its picture.
+const IRIS = { x: .589, y: .365 };
 // How far it moves at most, so that it stays within the white.
-const REACH = { x: .046, y: .039 };
+const REACH = { x: .045, y: .038 };
 const NEAR = 300;
 const SLOWNESS_MS = 260;
 const GLANCE_MS = 1100;
