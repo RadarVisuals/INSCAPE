@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
 import { SIGN_IN_DRAWING, SIGN_IN_FONT, SIGN_IN_MARBLE } from './signInFrame.js';
+import { loadCloth } from './signInWall.js';
 import { asMask, useTogether, whenHere } from './together.js';
 import './welcome.css';
 
@@ -21,7 +22,11 @@ export default function Welcome({ onConnect, busy = false }) {
   const shown = useTogether(PAGE);
   // On a slow connection the page may be there before its picture.
   const pictured = useTogether(PICTURE, null);
-  useEffect(() => { if (shown) void whenHere(SIGN_IN_DRAWING); }, [shown]);
+  useEffect(() => {
+    if (!shown) return;
+    void whenHere(SIGN_IN_DRAWING);
+    loadCloth().catch(() => {});
+  }, [shown]);
   return <section className="welcome" aria-label="Welcome" data-shown={shown || undefined}>
     <div className="welcome__room">
       <div className="welcome__words">

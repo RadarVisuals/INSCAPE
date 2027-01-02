@@ -1,4 +1,4 @@
-/* On the same dark ground as signing in (startveil.css), so that opens without a jump. */
+/* Always dark, like signing in (startveil.css). */
 .welcome {
   position: fixed;
   inset: 0;

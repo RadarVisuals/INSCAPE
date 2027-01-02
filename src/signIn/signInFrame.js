@@ -1,117 +1,202 @@
-// Inscape's landing drawing, drawn twice in exactly the same place: by the landing
+// Inscape's sign-in, drawn twice in exactly the same place: by the landing
 // itself, at once, and by LUKSO's sign-in modal once that has loaded and lies over
 // it with the buttons.
-import { asMask } from './together.js';
 
 export const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
+export const SIGN_IN_TITLE = 'Sign in';
 export const NO_PROFILE_YET = 'No Universal Profile yet?';
 
-// The pictures the drawing is made of, and its font.
-export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
-const STEM = '/assets/brand/sign-in-eye-stem.svg';
-const LETTERS = '/assets/brand/sign-in-letters.svg';
-const GRAIN_PICTURE = '/assets/noise-samples/grain-inscape.png';
+// The Welcome page's ground and its font.
 export const SIGN_IN_FONT = '400 16px "Inscape Sora"';
-export const SIGN_IN_DRAWING = [asMask(SIGN_IN_MARBLE), asMask(STEM), asMask(LETTERS), GRAIN_PICTURE, SIGN_IN_FONT];
+export const SIGN_IN_MARBLE = '/assets/brand/sign-in-marble.svg';
 
-const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
-const flat = colour => `linear-gradient(${colour}, ${colour})`;
-export const FRAME_LINE = ink(35);
-const GRAIN = `url('${GRAIN_PICTURE}') 0 0 / calc(128 * var(--device-pixel, 1px))`;
+// What the drawing is made of, and its font.
+// The eye is a picture four times as large as it is shown, since graphics cards draw the
+// edges of small curves coarsely.
+const EYE = '/assets/brand/sign-in-eye.webp';
+const IRIS = '/assets/brand/sign-in-iris.webp';
+export const SIGN_IN_DRAWING = [EYE, IRIS, '500 132px "Inscape Word"'];
 
-// The dialog's bottom edge is the baseline of the word. The stem and the p are
-// long drawings cut off where they end, so should LUKSO's content ever outgrow the
-// frame, it grows along while the shapes keep their size. The stem stops 34px above the
-// baseline; the dot and the foot of the i are in the drawing of the word.
+export const ON_PHONE = '@media (max-width: 819px)';
+
+// A panel that hangs on the wall: its shadow, and the light along its edge. The
+// modal's wait until the same panels under them are gone (startveil.css).
+const HANGING = `transition: box-shadow 0s var(--sign-in-fade, 0s);
+    box-shadow: var(--sign-in-shadow,
+      inset 0 1px rgb(255 255 255 / .16), inset 1px 0 rgb(255 255 255 / .05), inset 0 -1px rgb(0 0 0 / .3),
+      0 1px 1px rgb(0 0 0 / .5), var(--drop));`;
+
+// Two panels side by side on the wall (signInWall.js): a black cover with the eye and
+// the word, and paper with the ways to sign in. On a phone the cover hangs above. The cover keeps to
+// the left and the paper to the right, and both share their lines: the eye and the
+// title begin at one height, the last line is as high as the word's small letters,
+// and the word and the link stand on one baseline.
+//
+// In Google Sans the small letters are .516em high and the capitals .734em. In a line
+// of 1em the baseline lies .16em above the bottom, and a capital .106em under the top.
 export const signInFrame = (screen, dialog) => `
-  ${screen} { height: 100dvh; background: var(--interface-environment); }
-  ${screen} > div { min-height: 100dvh; padding-bottom: 24px; overflow: clip; }
-  ${screen}::before,
-  ${screen}::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-  }
-  ${screen}::before {
-    z-index: -1;
-    background: ${ink(2)};
-    mask: url('${SIGN_IN_MARBLE}') 50% 50% / cover no-repeat;
-  }
-  /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all, laid
-     twice: here it may show a little more than in the rest of the site. */
-  ${screen}::after {
-    z-index: 2000;
-    background: ${GRAIN}, ${GRAIN};
+  ${screen} { height: 100dvh; background: none; }
+  ${screen} > div:not(.sign-in-wall) {
+    display: flex; align-items: center; justify-content: center;
+    box-sizing: border-box; min-height: 100dvh; padding: 32px;
   }
   ${dialog} {
+    --interface-ink: #0a0a0a;
+    --color-focus: var(--interface-ink);
+    --width: 730px;
+    --height: clamp(360px, 100dvh - 64px, 436px);
+    --panel: calc((var(--width) - 22px) / 2);
+    --edge: 25px;
+    --top: 27px;
+    --eye: round(var(--panel) * .323, 1px);
+    /* The pictures have this much room around the eye, so that no edge is cut off.
+       They stand on whole pixels, where their edges are sharpest. */
+    --eye-room: calc(var(--eye) / 84);
+    --eye-width: round(var(--eye) + 2 * var(--eye-room), 1px);
+    --eye-left: round(var(--edge) - var(--eye-room), 1px);
+    --eye-above: round(var(--eye-top) - var(--eye-room), 1px);
+    --eye-top: var(--top);
+    --word: calc(var(--panel) * .254);
+    --word-foot: 43px;
+    --link-foot: 43px;
+    --last-line: calc(43px + .516 * var(--word));
+    --title: 43px;
+    --note: 84px;
+    --note-text: 13px;
+    --small-text: 13px;
+    --row: 46px;
+    --row-text: 15px;
+    --drop: 0 4px 7px rgb(0 0 0 / .35), 0 23px 41px rgb(0 0 0 / .55);
+    --cover: 0 calc(50% + 11px) 0 0;
+    --paper: 0 0 0 calc(50% + 11px);
+    --cover-from-paper: 0 calc(100% + 22px) 0 calc(-100% - 22px);
     position: relative;
     isolation: isolate;
+    flex: none;
     box-sizing: border-box;
-    width: min(440px, 100%);
-    min-height: 582px;
-    padding: 132px 0 64px;
+    width: var(--width);
+    height: var(--height);
     border-radius: 0 !important;
     box-shadow: none;
-    background:
-      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) 2px no-repeat,
-      ${flat(FRAME_LINE)} 100% 2px / 2px calc(100% - 14px) no-repeat,
-      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat !important;
+    background: none !important;
   }
-  ${dialog}::before,
+  ${ON_PHONE} {
+    ${screen} > div:not(.sign-in-wall) { padding: 16px; }
+    ${dialog} {
+      --width: calc(100vw - 32px);
+      --height: max(100dvh - 32px, 544px);
+      --cover-height: calc((var(--height) - 16px) * var(--cover-share, .46));
+      --edge: 24px;
+      --top: 32px;
+      --eye: min(120px, .32 * var(--cover-height));
+      --eye-top: calc(23.5px + env(safe-area-inset-top));
+      --word: min((100vw - 80px) / 3.3, .38 * var(--cover-height));
+      --word-foot: calc(20px + .219 * var(--word));
+      --link-foot: 32px;
+      --last-line: 72px;
+      --title: 44px;
+      --note: 92px;
+      --note-text: 16px;
+      --small-text: 14px;
+      --row: 60px;
+      --row-text: 20px;
+      --drop: 0 6px 10px rgb(0 0 0 / .35), 0 34px 60px rgb(0 0 0 / .55);
+      --cover: 0 0 calc(100% - var(--cover-height)) 0;
+      --paper: calc(var(--cover-height) + 16px) 0 0 0;
+      --cover-from-paper: calc(-16px - var(--cover-height)) 0 calc(100% + 16px) 0;
+    }
+  }
+  @media (max-width: 819px) and (max-height: 700px) { ${dialog} { --cover-share: var(--low-cover-share, .4); } }
+  ${dialog}::before {
+    content: 'inscape';
+    position: absolute; inset: var(--cover);
+    display: flex; align-items: flex-end;
+    box-sizing: border-box;
+    padding: 0 0 calc(var(--word-foot) - .16 * var(--word)) calc(var(--edge) - .0405 * var(--word));
+    background: #000 url('${EYE}') var(--eye-left) var(--eye-above) / var(--eye-width) no-repeat;
+    ${HANGING}
+    color: #ebece7;
+    font: 500 var(--word)/1 "Inscape Word", sans-serif;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  /* The iris, which signInEye.js moves by a share of the eye. */
   ${dialog}::after {
     content: '';
-    position: absolute;
-    left: 0;
-    background: var(--interface-ink);
+    position: absolute; top: var(--eye-above); left: var(--eye-left);
+    width: var(--eye-width); aspect-ratio: 172 / 138;
+    background: url('${IRIS}') 0 0 / 100% no-repeat;
+    translate: var(--eye-x, 0) var(--eye-y, 0);
     pointer-events: none;
   }
-  ${dialog}::before {
-    top: 0;
-    bottom: 34px;
-    width: 132px;
-    mask: url('${STEM}') 0 0 / 132px 2400px no-repeat;
+`;
+
+export const signInPaper = paper => `
+  ${paper} {
+    position: absolute; inset: var(--paper); box-sizing: border-box; width: auto; padding: 0;
+    background: #e6e6e3; ${HANGING}
+    color: var(--interface-ink); font-family: "Inscape Wordmark", sans-serif; text-align: right;
   }
-  ${dialog}::after {
-    top: calc(100% - 34px);
-    width: 144px;
-    height: 2400px;
-    mask: url('${LETTERS}') 0 0 / 144px 2400px no-repeat;
+  /* The wall's grain (signInGrain.js) over all of the cover, fainter and mostly its light points.
+     The cover has no part left to carry it, so the paper reaches over. */
+  ${paper}::before {
+    content: ''; position: absolute; z-index: 1; inset: var(--cover-from-paper); pointer-events: none;
+    background: var(--sign-in-grain, none) 0 0 / var(--sign-in-grain-size);
+    filter: brightness(.8) contrast(2.5); mix-blend-mode: screen; opacity: .022;
   }
 `;
 
-// An element in the frame whose two halves lie under the drawing: the marble goes
-// soft up to the frame's line, fading out where that line is open, and the pupil
-// of the eye, which signInEye.js moves.
-export const signInInside = inside => `
-  ${inside}::before,
-  ${inside}::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
-  ${inside}::before {
-    inset: 3px 3px 13px 0;
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    mask: linear-gradient(to right, transparent 130px, #000 170px), linear-gradient(transparent, #000 32px calc(100% - 32px), transparent);
-  }
-  ${inside}::after {
-    top: 3.13px;
-    left: 44.6px;
-    width: 25.54px;
-    height: 25.54px;
-    border-radius: 50%;
-    background: ${ink(60)};
-    translate: var(--eye-x, 0) var(--eye-y, 0);
+// Large type has room beside its last letter, which would show at the edge.
+export const signInTitle = (title, size = 'var(--title)') => `
+  ${title} {
+    position: absolute; top: calc(var(--top) - .106em); right: calc(var(--edge) - .019em); margin: 0;
+    color: var(--interface-ink); font: 400 ${size}/1 "Inscape Wordmark", sans-serif; letter-spacing: -.04em; white-space: nowrap;
   }
 `;
 
-// The way out for a newcomer, under the two buttons.
+export const signInNote = note => `
+  ${note} {
+    position: absolute; top: var(--note); left: var(--edge); right: var(--edge); margin: 0;
+    color: var(--interface-ink); font-size: var(--note-text); line-height: 1.5; text-wrap: balance;
+  }
+`;
+
+// The ways in are lines of text between rules, each as wide as the paper.
+export const signInRows = rows => `
+  ${rows} {
+    position: absolute; left: var(--edge); right: var(--edge); bottom: calc(var(--last-line) - 1px);
+    display: flex; flex-direction: column; gap: 0; width: auto; margin: 0;
+    border-bottom: 1px solid rgb(0 0 0 / .22);
+  }
+`;
+export const signInRow = row => `
+  ${row} {
+    display: flex; align-items: center; justify-content: flex-end;
+    box-sizing: border-box; width: 100%; height: var(--row); padding: 0;
+    border: 0; border-top: 1px solid rgb(0 0 0 / .22); border-radius: 0; box-shadow: none;
+    background: none; color: rgb(0 0 0 / .8); cursor: pointer;
+    font: 400 var(--row-text)/28px "Inscape Wordmark", sans-serif; letter-spacing: -.015em; white-space: nowrap;
+    transition: padding 160ms ease-out, color 160ms, border-color 160ms;
+  }
+  ${row}:hover:not(:disabled) {
+    padding-right: 6px; border-color: var(--interface-ink); background: none; color: var(--interface-ink); box-shadow: none;
+  }
+  ${row}:active:not(:disabled) { transform: none; }
+  ${row}:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    ${row} { transition: none; }
+    ${row}:hover:not(:disabled) { padding-right: 0; }
+  }
+`;
+
+// The way out for a newcomer, on the word's baseline.
 export const signInLink = link => `
   :is(${link}) {
-    position: absolute; top: 380px; left: 50%; translate: -50% 0;
-    display: inline-flex; align-items: center; min-height: 44px; margin: 0;
-    color: var(--color-text-secondary); font-size: 13px; line-height: 20px; white-space: nowrap;
-    text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+    position: absolute; right: calc(var(--edge) - .034em); bottom: calc(var(--link-foot) - 22px + .34em); margin: 0;
+    color: #5d5d5b; font-size: var(--small-text); line-height: 44px; white-space: nowrap;
+    text-decoration: none; text-underline-offset: 3px;
   }
-  :is(${link}):hover { color: var(--interface-ink); }
-  :is(${link}):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
+  :is(${link}):hover { color: var(--interface-ink); text-decoration: underline; }
+  :is(${link}):focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -6px; }
   :is(${link})[hidden] { display: none; }
 `;

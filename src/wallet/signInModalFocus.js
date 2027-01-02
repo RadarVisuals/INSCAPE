@@ -1,4 +1,5 @@
 import { followWithEye } from '../signIn/signInEye.js';
+import { holdWall } from '../signIn/signInWall.js';
 
 const RETURN_MS = 3000;
 
@@ -30,9 +31,11 @@ export function holdSignInModal(modal, { page = document.getElementById('root'),
   const held = new AbortController();
   const { signal } = held;
   const restEye = followWithEye();
+  const leaveWall = holdWall(document.body);
   const release = () => {
     if (signal.aborted) return;
     restEye();
+    leaveWall();
     held.abort();
     observer.disconnect();
     page.inert = false;

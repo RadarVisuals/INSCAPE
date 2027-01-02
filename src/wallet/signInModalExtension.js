@@ -83,3 +83,18 @@ export function addPhoneFallback(registry = globalThis.customElements) {
     });
   });
 }
+
+// On a computer the extension is the way in that asks least, so it comes before the
+// code for the phone, which LUKSO puts first. A browser without extensions keeps
+// LUKSO's order: there the code is the only button that works.
+export function putExtensionFirst(registry = globalThis.customElements) {
+  registry?.get('connection-view')?.addInitializer?.(view => {
+    const render = view.renderConnectors;
+    if (!render) return;
+    view.renderConnectors = () => {
+      const buttons = render.call(view);
+      const swap = !view.device?.isMobile && !view.isEmbed && view.browserSupportExtension;
+      return swap ? buttons.reverse() : buttons;
+    };
+  });
+}

@@ -1,3 +1,11 @@
+/* The large word of signing in: the six letters of Google Sans Medium, in which each
+   stands at its own distance from the next, since one distance for all looks uneven. */
+@font-face {
+  font-family: 'Inscape Word';
+  src: url('/assets/visitor/inscape-word.woff2') format('woff2');
+  font-weight: 500; font-display: block;
+}
+
 /* Signing in is always dark and in Inscape's own colours, whatever the device
    or the visited page shows. Colours mixed from others are mixed again here. */
 .startveil[data-portal], .profile-sign-in, connect-modal {
@@ -10,20 +18,14 @@
   --color-focus: var(--interface-ink);
 }
 
-/* The Universal Profile sign-in modal in the sign-in screen's ground, its ink
-   and its quiet buttons. */
+/* The Universal Profile sign-in modal in the sign-in screen's ground and ink. */
 connect-modal {
-  --up-modal-font-family: "Inscape Sora", sans-serif;
+  --up-modal-font-family: "Inscape Wordmark", sans-serif;
   --up-modal-font-color: var(--interface-ink);
   --up-modal-font-dark-color: var(--interface-ink);
   --up-modal-bg: var(--interface-environment);
   --up-modal-dark-bg: var(--interface-environment);
-  --up-modal-btn-color: var(--interface-hover);
-  --up-modal-btn-text: var(--interface-ink);
-  --up-modal-btn-dark-color: var(--interface-hover);
-  --up-modal-btn-dark-text: var(--interface-ink);
-  --up-modal-btn-radius: 2px;
-  --up-modal-border-radius: 2px;
+  --up-modal-border-radius: 0;
   /* LUKSO's blue-grey glow has no option, but takes its colour from here. */
   --tw-shadow-color: transparent;
 }
@@ -31,6 +33,11 @@ connect-modal {
 connect-modal[data-landing] { --sign-in-close: none; }
 /* Unseen until all of it is there (signInModalArrival.js). */
 connect-modal[data-arriving] { --sign-in-shown: 0; }
+/* The modal fades in over the same panels of the landing. Once it is all there it
+   takes their place, so that no shadow is drawn twice. */
+:root:has(.profile-sign-in) connect-modal { --sign-in-fade: 200ms; }
+:root:has(.profile-sign-in) connect-modal[data-arriving] { --sign-in-shadow: 0 0 transparent; }
+:root:has(connect-modal[open]:not([data-arriving])) .profile-sign-in__room { visibility: hidden; transition: visibility 0s 200ms; }
 
 .startveil {
   position: fixed;
@@ -67,21 +74,41 @@ connect-modal[data-arriving] { --sign-in-shown: 0; }
 @keyframes public-entry-intro { from { opacity: 0; clip-path: inset(44% 0); } to { opacity: 1; clip-path: inset(0); } }
 @media (prefers-reduced-motion: reduce) { .startveil__intro { animation: none !important; } }
 
-/* The landing holds the drawing where LUKSO's modal will lay the same one. */
-.profile-sign-in { pointer-events: auto; position: fixed; inset: 0; isolation: isolate; overflow-y: auto; color: var(--interface-ink); }
-.profile-sign-in__room { box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 24px; }
+/* The landing holds the panels where LUKSO's modal will lay the same one. */
+.profile-sign-in {
+  pointer-events: auto; position: fixed; inset: 0; isolation: isolate; overflow-y: auto;
+  color: var(--interface-ink); font-family: "Inscape Wordmark", sans-serif;
+}
 .profile-sign-in:not([data-drawn]) .profile-sign-in__room { opacity: 0; }
 .profile-sign-in[data-drawn] .profile-sign-in__room { animation: profile-sign-in-loading 200ms ease-out both; }
 .profile-sign-in[data-waits] .profile-sign-in__room { animation-delay: 1.5s; }
-.profile-sign-in__name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.profile-sign-in__instead { position: absolute; top: 260px; left: 48px; right: 48px; display: grid; justify-items: center; gap: 20px; text-align: center; }
-.profile-sign-in p { margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 20px; }
 /* Only a slow connection gets to see this. */
-.profile-sign-in .profile-sign-in__loading { position: absolute; top: 300px; left: 48px; right: 48px; text-align: center; animation: profile-sign-in-loading 300ms 2s both; }
+.profile-sign-in__loading { animation: profile-sign-in-loading 300ms 2s both; }
 @keyframes profile-sign-in-loading { from { opacity: 0; } }
-.profile-sign-in button {
-  min-height: 48px; padding: 8px 24px; border: 1px solid color-mix(in srgb, var(--interface-ink) 35%, transparent); border-radius: 0;
-  background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer;
+
+/* The wall (signInWall.js): under LUKSO's modal and over the page, or at the back of the landing. */
+.sign-in-wall {
+  position: fixed; inset: 0; z-index: 1010; isolation: isolate; pointer-events: none;
+  background: linear-gradient(200deg, #3a3a3a, #1a1a1a);
 }
-.profile-sign-in button:hover { border-color: currentColor; }
-.profile-sign-in button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.profile-sign-in > .sign-in-wall { z-index: -1; }
+.sign-in-wall canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms ease-out; }
+.sign-in-wall[data-moving] canvas { opacity: 1; }
+/* The empty bento around the panels (signInCells.js), which are twice `--half-down`
+   high (signInFrame.js). Its lines fade far out, and leave room for the cross in the corner. */
+.sign-in-wall__cells {
+  --cross: 37px;
+  --half-down: min(218px, 50dvh - 32px);
+  position: absolute; inset: 0;
+  mask: radial-gradient(circle, #000 900px, transparent 1500px) intersect,
+    radial-gradient(circle at calc(100% - var(--cross)) var(--cross), transparent 26px, #000 44px);
+}
+.sign-in-wall__cells i { position: absolute; border: 1px solid rgb(255 255 255 / .16); }
+@media (max-width: 847px) and (max-height: 553px) { .sign-in-wall__cells { --cross: 16px; } }
+/* On a phone there is no wall to speak of, and in a very low window the panels scroll. */
+@media (max-width: 819px), (max-height: 423px) { .sign-in-wall__cells { display: none; } }
+/* The grain (signInGrain.js) lies still over the cloth, as fine as the screen's own points. */
+.sign-in-wall::after {
+  content: ''; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: .05;
+  background: var(--sign-in-grain, none) 0 0 / var(--sign-in-grain-size);
+}

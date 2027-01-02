@@ -1,95 +1,118 @@
-// Builds LUKSO's sign-in modal into Inscape's landing drawing: marble over the
-// whole screen, the eye and the stem as the left edge of the frame, the word at
-// the stem's foot and the tail of its p running on to the bottom of the screen.
+// Builds LUKSO's sign-in modal into Inscape's landing: the same two panels
+// in the same place, with the ways to sign in on its paper.
 // The buttons and what they do stay LUKSO's. The sheets join each component's
 // styles before its first instance, so the package stays as it is. If a future
 // version renames an element, that part falls back to LUKSO's own look.
-import { FRAME_LINE, signInFrame, signInInside, signInLink } from '../signIn/signInFrame.js';
+import {
+  ON_PHONE, signInFrame, signInLink, signInNote, signInPaper, signInRow, signInRows, signInTitle,
+} from '../signIn/signInFrame.js';
 
 // The modal shows itself in one go, once all of it is there (signInModalArrival.js).
 const MODAL = `
   ${signInFrame("[data-testid='modal']", "[style*='--lukso-modal-resolved-bg']")}
   [data-testid='modal'] { animation: none; }
-  /* LUKSO dims and blurs the page behind, which would show before the modal does. */
-  :host {
+  /* LUKSO dims and blurs what lies behind, and the wall has to stay as it is. */
+  :host([is-open][is-open][is-open]) {
     background: none !important; backdrop-filter: none !important;
     opacity: var(--sign-in-shown, 1); transition: opacity 200ms ease-out;
   }
 `;
 
+// Next to the code a low phone has less room for the cover.
 const CONTENT = `
-  ${signInInside('lukso-modal > div.p-6')}
-  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; }
-  @media (min-width: 640px) { lukso-modal > div.p-6 { padding-inline: 58px; } }
+  ${signInPaper('lukso-modal > div.p-6')}
+  @media (max-width: 819px) { lukso-modal:has(qr-code-view) { --cover-share: .42; --low-cover-share: .3; } }
+  @media (max-height: 760px) { lukso-modal:has(qr-code-view) { --cover-share: .3; } }
 `;
 
-// Close keeps to the panel's bottom right corner, with Back beside it, so
-// neither step moves the other's button.
+// Close is a cross in the corner of the screen, 28px from its edges, or on a phone
+// in that of the cover. The room to
+// press it is larger. Back is a word on the paper, level with the title.
 const HEADER = `
-  modal-header { position: absolute; right: 16px; bottom: 26px; z-index: 1; }
-  modal-header > button {
-    display: grid; place-items: center; width: 44px; height: 44px;
-    --lukso-icon-color: var(--color-text-secondary);
-    cursor: pointer;
+  modal-header lukso-icon { display: none; }
+  modal-header > button { min-width: 44px; height: 44px; cursor: pointer; }
+  modal-header > button[slot='right'] {
+    position: fixed; z-index: 1; top: 15px; right: 15px;
+    display: var(--sign-in-close, grid); place-items: center;
+    color: #ebece7;
   }
-  modal-header > button[slot='right'] { display: var(--sign-in-close, grid); }
-  modal-header > button:hover { --lukso-icon-color: var(--interface-ink); }
-  modal-header lukso-icon.cursor-pointer:hover { opacity: 1; }
-  modal-header > button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -2px; }
+  modal-header > button[slot='right']::before,
+  modal-header > button[slot='right']::after {
+    content: ''; grid-area: 1 / 1; width: 24px; height: 1.3px; background: currentColor; rotate: 45deg;
+  }
+  modal-header > button[slot='right']::after { rotate: -45deg; }
+  modal-header > button[slot='left'] {
+    position: absolute; top: calc(var(--top) + .734 * var(--code-title) - 22px - .34em); left: calc(var(--edge) - 1px);
+    color: var(--interface-ink); font: 400 var(--note-text)/44px "Inscape Wordmark", sans-serif; text-align: left;
+  }
+  modal-header > button[slot='left']::before { content: 'Back'; }
+  modal-header > button[slot='left']:hover { text-decoration: underline; text-underline-offset: 3px; }
+  modal-header > button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  /* Where the panels come near the corner it moves into the strip of wall beside them. */
+  @media (max-width: 847px) and (max-height: 553px) { modal-header > button[slot='right'] { top: -6px; right: -6px; } }
+  ${ON_PHONE} {
+    modal-header > button[slot='right'] {
+      top: calc(27px + env(safe-area-inset-top)); right: calc(27px + env(safe-area-inset-right));
+    }
+  }
 `;
 
-// The cube, in LUKSO's own purple, and the buttons say enough; the title
-// is still read out.
+// `:host` makes these rules outweigh LUKSO's own classes. The rows say enough without LUKSO's purple cube and icons.
 const START = `
-  modal-header + div { padding-top: 32px; }
-  modal-header + div > img { margin-bottom: 44px; }
-  modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .sign-in-note {
-    position: absolute; top: 432px; left: 48px; right: 48px; margin: 0;
-    color: var(--color-text-secondary); font-size: 14px; line-height: 20px; text-align: center;
-  }
+  modal-header + div > img, up-modal-button > :is(img, lukso-icon) { display: none; }
+  ${signInTitle(':host modal-header + div > h2')}
+  ${signInRows(':host modal-header + div > div:has(up-modal-button)')}
+  ${signInNote('.sign-in-note')}
 `;
 
-// The frame never changes size, so the code's text stands beside the drawing
-// and the code itself is just small enough for the room under it.
+// The code is dark on the paper itself and as wide as its text, unless the panel is too
+// low for that: then it is a smaller square on the same margins.
 const QR_CODE = `
-  modal-header + div { padding-top: 36px; }
-  modal-header + div > :is(h2, .mb-4) { position: absolute; left: 150px; right: 28px; margin: 0; text-align: left; }
-  modal-header + div > h2 { top: 44px; }
-  modal-header + div > .mb-4:not(h2) { top: 78px; font-size: 14px; line-height: 20px; }
-  lukso-qr-code { zoom: .9; }
-  @media (max-width: 639px) {
-    modal-header + div { padding-top: 56px; }
-    modal-header + div > h2 { top: 28px; }
-    modal-header + div > .mb-4:not(h2) { top: 60px; }
-    lukso-qr-code { zoom: .8; }
+  :host { --code-title: 20px; --code: min(304px, var(--height) - 132px); }
+  ${signInTitle(':host modal-header + div > h2', 'var(--code-title)')}
+  modal-header + div > .mb-4:not(h2) {
+    position: absolute; top: calc(var(--top) + 23px); right: var(--edge); width: 240px; margin: 0;
+    color: var(--interface-ink); font-size: var(--small-text); line-height: 1.45; text-align: right; text-wrap: balance;
   }
-  @media (max-width: 359px) {
-    modal-header + div > .mb-4:not(h2) { display: none; }
-    lukso-qr-code { zoom: .7; }
+  modal-header + div > .overflow-hidden {
+    position: absolute; right: var(--edge); bottom: var(--edge); width: var(--code); height: var(--code);
+    border-radius: 0; background: none; mix-blend-mode: multiply;
   }
+  ${ON_PHONE} {
+    :host { --code-title: 24px; --code: min(100vw - 80px, var(--height) - var(--cover-height) - 163px); }
+    modal-header + div > .mb-4:not(h2) { top: calc(var(--top) + 34px); width: 280px; }
+  }
+`;
+const CODE = `
+  :host > div, .qr-code-container { width: var(--code); height: var(--code); }
+  [style*='min-height'] { min-width: 0 !important; min-height: 0 !important; }
+  svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
+  rect[clip-path*='background-color'] { display: none; }
 `;
 
-// Open boxes in the frame's own line; the line lights up under the pointer.
-const BUTTON = `
-  .btn, .btn:hover:not(:disabled) {
-    min-height: 48px;
-    border: 1px solid ${FRAME_LINE};
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    font-weight: 500;
-  }
-  .btn:hover:not(:disabled) { border-color: var(--interface-ink); }
-  .btn:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
-`;
+// How far the code itself lies within LUKSO's drawing. Its blocks are whole pixels, so
+// what is left over depends on how many there are.
+export function codeEdge(size, margin, blocks) {
+  return Math.floor((size - blocks * Math.floor((size - 2 * margin) / blocks)) / 2);
+}
+
+// Leaves out the empty edge of LUKSO's drawing. Without the count the edge stays.
+function trimCode(code) {
+  const drawing = code.shadowRoot?.querySelector('.qr-code-container svg');
+  const blocks = code.qrCodeInstance?._qr?.getModuleCount();
+  if (!drawing || !blocks) return;
+  const edge = codeEdge(code.size, code.options?.margin ?? 0, blocks);
+  const side = code.size - 2 * edge;
+  drawing.setAttribute('viewBox', `${edge} ${edge} ${side} ${side}`);
+}
 
 const SHEETS = {
   'lukso-modal': MODAL,
   'connect-modal': CONTENT,
   'connection-view': HEADER + START + signInLink('modal-header ~ .sign-in-link, modal-header + div > a'),
   'qr-code-view': HEADER + QR_CODE,
-  'up-modal-button': BUTTON,
+  'lukso-qr-code': CODE,
+  'up-modal-button': signInRow('.btn'),
 };
 
 export function styleSignInModal(registry = globalThis.customElements) {
@@ -101,4 +124,11 @@ export function styleSignInModal(registry = globalThis.customElements) {
     sheet.replaceSync(css);
     styles.push(sheet);
   }
+  const Code = registry.get('lukso-qr-code');
+  const draw = Code?.prototype.generateQrCode;
+  if (!draw) return;
+  Code.prototype.generateQrCode = async function drawTrimmed() {
+    await draw.call(this);
+    trimCode(this);
+  };
 }
