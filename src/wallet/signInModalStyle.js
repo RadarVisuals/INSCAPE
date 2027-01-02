@@ -21,7 +21,7 @@ const MODAL = `
 // Next to the code a low phone has less room for the cover.
 const CONTENT = `
   ${signInPaper('lukso-modal > div.p-6')}
-  lukso-modal:has(qr-code-view) { --low-cover-share: .3; }
+  @media (max-width: 819px) { lukso-modal:has(qr-code-view) { --cover-share: .42; --low-cover-share: .3; } }
   @media (max-height: 760px) { lukso-modal:has(qr-code-view) { --cover-share: .3; } }
 `;
 
@@ -65,32 +65,53 @@ const START = `
   ${signInNote('.sign-in-note')}
 `;
 
-// The code is dark on the paper itself. Its picture has an empty edge, which hangs
-// over, so that the code ends where the text does.
-const CODE_EDGE = 46;
+// The code is dark on the paper itself and as wide as its text, unless the panel is too
+// low for that: then it is a smaller square on the same margins.
 const QR_CODE = `
-  :host { --code-title: 20px; --code-size: 1; }
+  :host { --code-title: 20px; --code: min(304px, var(--height) - 132px); }
   ${signInTitle(':host modal-header + div > h2', 'var(--code-title)')}
   modal-header + div > .mb-4:not(h2) {
-    position: absolute; top: calc(var(--top) + 30px); right: var(--edge); width: 240px; margin: 0;
+    position: absolute; top: calc(var(--top) + 23px); right: var(--edge); width: 240px; margin: 0;
     color: var(--interface-ink); font-size: var(--small-text); line-height: 1.45; text-align: right; text-wrap: balance;
   }
   modal-header + div > .overflow-hidden {
-    position: absolute; right: calc(var(--edge) - ${CODE_EDGE}px * var(--code-size)); bottom: calc(var(--edge) - ${CODE_EDGE}px * var(--code-size));
-    border-radius: 0; background: none; mix-blend-mode: multiply; clip-path: inset(calc(${CODE_EDGE - 1}px * var(--code-size)));
+    position: absolute; right: var(--edge); bottom: var(--edge); width: var(--code); height: var(--code);
+    border-radius: 0; background: none; mix-blend-mode: multiply;
   }
-  lukso-qr-code { zoom: var(--code-size); }
   ${ON_PHONE} {
-    :host { --code-title: 24px; --code-size: .85; }
+    :host { --code-title: 24px; --code: min(100vw - 80px, var(--height) - var(--cover-height) - 163px); }
     modal-header + div > .mb-4:not(h2) { top: calc(var(--top) + 34px); width: 280px; }
   }
 `;
+const CODE = `
+  :host > div, .qr-code-container { width: var(--code); height: var(--code); }
+  [style*='min-height'] { min-width: 0 !important; min-height: 0 !important; }
+  svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
+  rect[clip-path*='background-color'] { display: none; }
+`;
+
+// How far the code itself lies within LUKSO's drawing. Its blocks are whole pixels, so
+// what is left over depends on how many there are.
+export function codeEdge(size, margin, blocks) {
+  return Math.floor((size - blocks * Math.floor((size - 2 * margin) / blocks)) / 2);
+}
+
+// Leaves out the empty edge of LUKSO's drawing. Without the count the edge stays.
+function trimCode(code) {
+  const drawing = code.shadowRoot?.querySelector('.qr-code-container svg');
+  const blocks = code.qrCodeInstance?._qr?.getModuleCount();
+  if (!drawing || !blocks) return;
+  const edge = codeEdge(code.size, code.options?.margin ?? 0, blocks);
+  const side = code.size - 2 * edge;
+  drawing.setAttribute('viewBox', `${edge} ${edge} ${side} ${side}`);
+}
 
 const SHEETS = {
   'lukso-modal': MODAL,
   'connect-modal': CONTENT,
   'connection-view': HEADER + START + signInLink('modal-header ~ .sign-in-link, modal-header + div > a'),
   'qr-code-view': HEADER + QR_CODE,
+  'lukso-qr-code': CODE,
   'up-modal-button': signInRow('.btn'),
 };
 
@@ -103,4 +124,11 @@ export function styleSignInModal(registry = globalThis.customElements) {
     sheet.replaceSync(css);
     styles.push(sheet);
   }
+  const Code = registry.get('lukso-qr-code');
+  const draw = Code?.prototype.generateQrCode;
+  if (!draw) return;
+  Code.prototype.generateQrCode = async function drawTrimmed() {
+    await draw.call(this);
+    trimCode(this);
+  };
 }
