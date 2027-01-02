@@ -4,7 +4,7 @@ import { resolveStandaloneUniversalProfile } from './universalProfileValidation.
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
 import { showWhole } from './signInModalArrival.js';
 import { holdSignInModal } from './signInModalFocus.js';
-import { addPhoneFallback, extensionStillAsked } from './signInModalExtension.js';
+import { addPhoneFallback, extensionStillAsked, putExtensionFirst } from './signInModalExtension.js';
 import { addSignInNote, noteSignIn } from './signInModalNote.js';
 import { styleSignInModal } from './signInModalStyle.js';
 import { nameSignInButtons } from './signInModalText.js';
@@ -16,6 +16,7 @@ styleSignInModal();
 nameSignInButtons();
 addSignInNote();
 addPhoneFallback();
+putExtensionFirst();
 
 const signInModal = () => document.querySelector('connect-modal');
 

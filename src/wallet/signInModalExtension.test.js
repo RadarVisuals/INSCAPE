@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { withPhoneFallback } from './signInModalExtension.js';
+import { putExtensionFirst, withPhoneFallback } from './signInModalExtension.js';
 
 // LUKSO's view with its buttons, in an open sign-in modal.
 function openView() {
@@ -67,4 +67,15 @@ test('the buttons come back when no code can be made', async () => {
   assert.equal(view.isConnecting, true);
   await new Promise(resolve => { setTimeout(resolve, 50); });
   assert.equal(view.isConnecting, false);
+});
+
+test('the extension comes first on a computer whose browser can have it', () => {
+  const order = facts => {
+    const view = { ...facts, renderConnectors: () => ['phone', 'extension'] };
+    putExtensionFirst({ get: () => ({ addInitializer: change => change(view) }) });
+    return view.renderConnectors();
+  };
+  assert.deepEqual(order({ browserSupportExtension: true }), ['extension', 'phone']);
+  assert.deepEqual(order({ browserSupportExtension: false }), ['phone', 'extension']);
+  assert.deepEqual(order({ browserSupportExtension: true, device: { isMobile: true } }), ['phone', 'extension']);
 });

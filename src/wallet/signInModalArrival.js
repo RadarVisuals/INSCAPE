@@ -6,7 +6,7 @@ const LOOK_MS = 16;
 const pause = ms => new Promise(resolve => { setTimeout(resolve, ms); });
 
 async function whole(modal, stopped) {
-  // LUKSO opens with one button and puts the other above it a moment later.
+  // LUKSO opens with one button and adds the other a moment later.
   while (!stopped() && modal.open && !modal.connectors?.length) await pause(LOOK_MS);
   await modal.updateComplete;
   const view = modal.shadowRoot?.querySelector('connection-view');

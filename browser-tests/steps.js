@@ -17,8 +17,8 @@ async function ownProfileOpen(page) {
   await studioTab(page).and(page.locator(':enabled')).waitFor();
 }
 
-// LUKSO's sign-in window first draws one button and then puts a second one
-// above it, so wait for both before choosing.
+// LUKSO's sign-in window first draws one button and then a second one, so
+// wait for both before choosing.
 export async function signIn(page) {
   await page.getByRole('button', { name: /^connect profile$/iu }).click();
   await page.locator('connect-modal up-modal-button').nth(1).waitFor();
