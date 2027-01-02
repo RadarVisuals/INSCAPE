@@ -33,14 +33,22 @@ export default function useCardEditing({ context, selected, disabled, host, onEr
     } catch (failure) { onError(failure.message); }
   }, [store, onError]);
   const close = useCallback(field => setCardField(current => (current?.field === field ? null : current)), [setCardField]);
+  const cardId = card?.id;
+  const hide = useCallback(field => {
+    // The card itself may be gone by the time its field closes.
+    if (!store.getComposition()?.cells.some(cell => cell.id === cardId && cell.tile === 'profile')) return;
+    try {
+      store.editBento('cellProfileLayout', [cardId, { [field]: false }], store.getGeneration());
+    } catch (failure) { onError(failure.message); }
+  }, [store, cardId, onError]);
   const layout = card?.profileLayout;
   const point = active ? cardField.point : null;
-  const edit = useMemo(() => card?.id && {
-    Field: CardField, active, point, save, close,
+  const edit = useMemo(() => cardId && {
+    Field: CardField, active, point, save, hide, close,
     typed: field => CARD_TEXTS[field].typed(store.getComposition().identityPresentation),
     hides: field => !showsText(layout, field),
     begin: store.beginHistoryGroup, end: store.endHistoryGroup,
-  }, [card?.id, layout, active, point, save, close, store]);
+  }, [cardId, layout, active, point, save, hide, close, store]);
 
   // Opens what lies under the pointer. False where there is nothing to change.
   const openAt = (cellId, event) => {

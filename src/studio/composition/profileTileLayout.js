@@ -26,6 +26,8 @@ export const DEFAULT_PROFILE_TILE_LAYOUT = Object.freeze({
 // Two more the maker can hide. Left out, they show.
 const HIDEABLE = ['about', 'tags'];
 export const showsText = (layout, field) => layout?.[field] !== false;
+// Every text but the name.
+export const canHide = field => Object.hasOwn(DEFAULT_PROFILE_TILE_LAYOUT, field) || HIDEABLE.includes(field);
 
 // Settings the card no longer has: it places and sizes its own text, and the
 // founder's background its own rim, scale and turbulence. Pages published
