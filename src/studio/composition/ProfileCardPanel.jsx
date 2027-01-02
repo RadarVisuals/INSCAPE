@@ -1,7 +1,7 @@
 import { keptAvatarMedia } from '../../publication/domain/assetReference.js';
 import { useState } from 'react';
 import { Eye, EyeOff, ImagePlus, Plus, X } from 'lucide-react';
-import { BRAND_LIMITS, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../../profile/identity/domain/profileBrand.js';
+import { BRAND_LIMITS, DEFAULT_CARD, emptyBrand, OWN_PAIR, PICTURE_COLOUR, shownCard } from '../../profile/identity/domain/profileBrand.js';
 import { CARD_TEXTS, withBrand } from '../../profile/identity/domain/identityEdits.js';
 import { hasOwnBranding, inscapeDesignation } from '../../profile/identity/ownBranding.js';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
@@ -21,14 +21,13 @@ const TEXTS = [
   { field: 'tags', label: 'Tags', official: 'tags' },
 ];
 const MOVEMENTS = [
-  { value: 'contours', label: 'Contour lines' },
+  { value: 'gradient', label: 'Gradient' },
   { value: 'still', label: 'None' },
 ];
-const LINE_COLOURS = [
+const CARD_COLOURS = [
   { value: 'picture', label: 'From picture' },
   { value: 'own', label: 'Own' },
 ];
-const FIRST_COLOUR = '#7a5cff';
 
 function PictureRow({ label, note, media, disabled, onPick, onClear }) {
   // A white logo would be lost on a light ground.
@@ -97,12 +96,12 @@ export function CardLook({ cell, store, address, disabled, save, onLayout }) {
     onCard={card => save(presentation => withBrand(presentation, { card }))} />;
 }
 
-// What moves behind the words: a founder's own background, or the quiet
-// contour lines every maker has.
+// What moves behind the words: a founder's own background, or the gradient
+// every maker has.
 function CardGroundControls({ layout, card: chosen, store, address, disabled, emblem = false, onLayout, onCard }) {
   const founder = Boolean(inscapeDesignation(address));
   const plain = founder && !showsFounderCard(layout);
-  const card = chosen || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
+  const card = shownCard(chosen) || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
   const setCard = change => onCard({ ...card, ...change });
   const own = card.colour !== PICTURE_COLOUR;
   return <div className="profile-tile-controls">
@@ -111,14 +110,17 @@ function CardGroundControls({ layout, card: chosen, store, address, disabled, em
       <div className="space-inspector-row"><span>Movement</span>
         <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Movement behind your card"
           value={card.look} options={MOVEMENTS} disabled={disabled} onChange={look => setCard({ look })} /></div>
-      {card.look === 'contours' && <div className="space-inspector-row"><span>Lines</span>
-        <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Colour of the lines"
-          value={own ? 'own' : 'picture'} options={LINE_COLOURS} disabled={disabled}
-          onChange={kind => setCard({ colour: kind === 'own' ? FIRST_COLOUR : PICTURE_COLOUR })} /></div>}
-      {card.look === 'contours' && own && <div className="space-inspector-row"><span>Own colour</span>
-        <input type="color" aria-label="Own colour of the lines" value={card.colour} disabled={disabled}
-          onFocus={() => store.beginHistoryGroup()} onBlur={() => store.endHistoryGroup()}
-          onChange={event => setCard({ colour: event.target.value })} /></div>}
+      {card.look === 'gradient' && <div className="space-inspector-row"><span>Colours</span>
+        <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Colours of your card"
+          value={own ? 'own' : 'picture'} options={CARD_COLOURS} disabled={disabled}
+          onChange={kind => setCard(kind === 'own' ? OWN_PAIR : { colour: PICTURE_COLOUR, second: undefined })} /></div>}
+      {card.look === 'gradient' && own && <div className="space-inspector-row"><span>Own colours</span>
+        <div className="space-inspector-fields">
+          {[['colour', 'First colour'], ['second', 'Second colour']].map(([key, label]) =>
+            <input key={key} type="color" aria-label={label} title={label} value={card[key]} disabled={disabled}
+              onFocus={() => store.beginHistoryGroup()} onBlur={() => store.endHistoryGroup()}
+              onChange={event => setCard({ [key]: event.target.value })} />)}
+        </div></div>}
     </>}
   </div>;
 }

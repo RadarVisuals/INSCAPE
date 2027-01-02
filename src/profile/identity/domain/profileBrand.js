@@ -2,6 +2,7 @@ import { hasAllowedKeys, hasExactKeys as exact } from '../../../app/recordValida
 import { isValidPlacementMedia } from '../../../studio/saving/domain/placementMedia.js';
 import { DEFAULT_PALETTE, isPageColours } from '../../../app/theme/pageColours.js';
 import { isValidFounderLook } from '../../../studio/composition/profileTileLayout.js';
+import { pairFromOne } from '../../cardGradientColours.js';
 import { safeArticleLink } from '../../../studio/text/domain/article.js';
 
 // The maker's own name and marks, kept by Inscape beside the Universal Profile:
@@ -9,14 +10,28 @@ import { safeArticleLink } from '../../../studio/text/domain/article.js';
 // by, their other places (apps, works, collections) and the colours of their page.
 // Empty means "use the UP".
 export const BRAND_LIMITS = Object.freeze({ name: 80, role: 80, title: 160, label: 60, items: 12 });
-// What moves behind the card's words, for every maker: slow contour lines in
-// one colour, that of their picture or one they chose. Left out, the lines in
-// the picture's colour.
-export const CARD_LOOKS = ['contours', 'still'];
+// What moves behind the card's words, for every maker: two colours slowly
+// flowing into each other, those of their picture or two they chose. Left out,
+// the picture's. Cards saved before the gradient had contour lines in one
+// colour: they are still read, and show the gradient (shownCard).
+export const CARD_LOOKS = ['gradient', 'still', 'contours'];
 export const PICTURE_COLOUR = 'picture';
-export const DEFAULT_CARD = Object.freeze({ look: 'contours', colour: PICTURE_COLOUR });
-const isValidCard = value => exact(value, ['look', 'colour']) && CARD_LOOKS.includes(value.look)
-  && (value.colour === PICTURE_COLOUR || typeof value.colour === 'string' && /^#[0-9a-f]{6}$/iu.test(value.colour));
+export const DEFAULT_CARD = Object.freeze({ look: 'gradient', colour: PICTURE_COLOUR });
+// What a maker who wants colours of their own starts from.
+export const OWN_PAIR = Object.freeze({ colour: '#4a12a0', second: '#0b0a14' });
+const isHex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/iu.test(value);
+const isValidCard = value => hasAllowedKeys(value, ['look', 'colour'], ['second']) && CARD_LOOKS.includes(value.look)
+  && (value.colour === PICTURE_COLOUR || isHex(value.colour))
+  && (!Object.hasOwn(value, 'second') || value.colour !== PICTURE_COLOUR && isHex(value.second));
+
+// The card as it shows now, whenever it was saved.
+export function shownCard(card) {
+  if (!card) return card;
+  const look = card.look === 'contours' ? 'gradient' : card.look;
+  if (card.colour === PICTURE_COLOUR || card.second) return { ...card, look };
+  const [colour, second] = pairFromOne(card.colour);
+  return { look, colour, second };
+}
 
 // What lies behind the index in the folders, once it has its own: the same
 // choices as the card, a founder's among them. Left out, it follows the card.
@@ -56,7 +71,9 @@ export function cleanBrand(input) {
     aliases: (input.aliases || []).map(item => ({ name: text(item.name), url: address(item.url) })).filter(item => item.name || item.url),
     elsewhere: (input.elsewhere || []).map(item => ({ name: text(item.name), url: address(item.url), image: item.image ?? null }))
       .filter(item => item.name || item.url || item.image),
-    ...(input.card && { card: { look: input.card.look, colour: input.card.colour } }),
+    ...(input.card && { card: {
+      look: input.card.look, colour: input.card.colour, ...(input.card.second && { second: input.card.second }),
+    } }),
     ...(input.index && { index: input.index }),
     // The default is no choice, so a maker can take their colours off again.
     ...(Object.hasOwn(input, 'colours') && input.colours !== DEFAULT_PALETTE && { colours: input.colours }),

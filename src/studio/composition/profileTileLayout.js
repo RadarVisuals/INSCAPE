@@ -35,9 +35,9 @@ export const canHide = field => Object.hasOwn(DEFAULT_PROFILE_TILE_LAYOUT, field
 const RETIRED = ['alignY', 'alignX', 'logo', 'logoSize', 'nameSize', 'textSize', 'aliases', 'founderEdge', 'founderScale', 'founderTwist'];
 
 // Under a founder's card: ink and ripples, a plasma globe, a lava lamp, or
-// their picture turned to smoke, or the contour lines every
-// maker can have. Left out, ink.
-export const FOUNDER_LOOKS = ['ink', 'plasma', 'lava', 'picture', 'contours'];
+// their picture turned to smoke, or the gradient every maker can have. Left
+// out, ink. The contour lines of before are still read, as the gradient.
+export const FOUNDER_LOOKS = ['ink', 'plasma', 'lava', 'picture', 'gradient', 'contours'];
 // Its colours: the picture's, or the founder's own two. Left out, the picture's.
 export const FOUNDER_COLOURS = ['picture', 'custom'];
 const FOUNDER_HUES = ['founderAccent', 'founderSecond'];
@@ -48,9 +48,11 @@ export const FOUNDER_LEVELS = ['founderStrength', 'founderTempo'];
 // background off. The founder mark stays, until founderMark turns it off.
 export const showsFounderCard = layout => layout?.founderCard !== false;
 export const showsFounderMark = layout => layout?.founderMark !== false;
-// The founder's own backgrounds are dark whatever the cell's colour is. The
-// contour lines lie on the cell itself.
-export const hasFounderVeil = layout => showsFounderCard(layout) && layout?.founderLook !== 'contours';
+const isGradient = look => look === 'gradient' || look === 'contours';
+export const shownFounderLook = look => (isGradient(look) ? 'gradient' : look || 'ink');
+// The founder's own backgrounds are dark whatever the cell's colour is; the
+// gradient has an ink of its own (cardGround.js).
+export const hasFounderVeil = layout => showsFounderCard(layout) && !isGradient(layout?.founderLook);
 const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
 
 const FOUNDER_KEYS = ['founderCard', 'founderMark', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES];

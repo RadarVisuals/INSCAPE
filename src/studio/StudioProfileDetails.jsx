@@ -1,7 +1,7 @@
 import { keptAvatarMedia } from '../publication/domain/assetReference.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
-import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
+import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, OWN_PAIR, PICTURE_COLOUR, shownCard } from '../profile/identity/domain/profileBrand.js';
 import { useShownPageColours } from '../app/theme/interfaceTheme.js';
 import { hasOwnBranding, inscapeDesignation, shownPageColours } from '../profile/identity/ownBranding.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
@@ -12,7 +12,6 @@ import StudioCardPreview, { profileTileOf } from './StudioCardPreview.jsx';
 import PageColourChoice from './PageColourChoice.jsx';
 import useLibraryPicker from './useLibraryPicker.jsx';
 
-const OWN_COLOUR = '#7a5cff';
 const TYPING_PAUSE = 500;
 
 function ImageChoice({ label, media, onPick, onClear }) {
@@ -135,7 +134,7 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
   const tile = profileTileOf(page);
   const plain = !showsFounderCard(tile ? profileTileLayout(tile) : undefined);
   const founderCard = Boolean(inscapeDesignation(profileAddress)) && !plain;
-  const card = brand.card || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
+  const card = shownCard(brand.card) || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
   const setCard = values => change(() => ({ card: { ...card, ...values } }));
 
   const pageColours = shownPageColours(profileAddress, brand);
@@ -199,18 +198,19 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
 
         <h3>Your card</h3>
         {founderCard
-          ? <p className="studio-brand-note">Your founder background is on. Choose its look, contour lines included, and its
+          ? <p className="studio-brand-note">Your founder background is on. Choose its look, the gradient included, and its
             colours on the profile tile in the editor.</p>
           : <>
-            <p className="studio-brand-note">One colour, one quiet movement behind your words.</p>
+            <p className="studio-brand-note">Two colours, slowly moving behind your words.</p>
             <Choice label="Movement" value={card.look} onChange={look => setCard({ look })}
-              options={[{ value: 'contours', label: 'Contours' }, { value: 'still', label: 'Still' }]} />
-            {card.look === 'contours' && <div className="studio-brand-colour">
-              <Choice label="Colour" value={card.colour === PICTURE_COLOUR ? 'picture' : 'own'}
-                onChange={kind => setCard({ colour: kind === 'picture' ? PICTURE_COLOUR : OWN_COLOUR })}
-                options={[{ value: 'picture', label: 'From your picture' }, { value: 'own', label: 'Own colour' }]} />
-              {card.colour !== PICTURE_COLOUR && <input type="color" aria-label="Card colour" value={card.colour}
-                onChange={event => { const colour = event.target.value; edit(() => ({ card: { ...card, colour } })); }} />}
+              options={[{ value: 'gradient', label: 'Gradient' }, { value: 'still', label: 'Still' }]} />
+            {card.look === 'gradient' && <div className="studio-brand-colour">
+              <Choice label="Colours" value={card.colour === PICTURE_COLOUR ? 'picture' : 'own'}
+                onChange={kind => setCard(kind === 'picture' ? { colour: PICTURE_COLOUR, second: undefined } : OWN_PAIR)}
+                options={[{ value: 'picture', label: 'From your picture' }, { value: 'own', label: 'Own colours' }]} />
+              {card.colour !== PICTURE_COLOUR && [['colour', 'First colour'], ['second', 'Second colour']].map(([key, label]) =>
+                <input key={key} type="color" aria-label={label} title={label} value={card[key]}
+                  onChange={event => { const value = event.target.value; edit(() => ({ card: { ...card, [key]: value } })); }} />)}
             </div>}
           </>}
 

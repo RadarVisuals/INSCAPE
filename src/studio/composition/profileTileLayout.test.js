@@ -44,7 +44,9 @@ test('a founder keeps the founder mark on a card like everyone\'s, until they tu
   assert.equal(isValidProfileTileLayout({ ...like, founderMark: 'no' }), false);
   const lines = { ...DEFAULT_PROFILE_TILE_LAYOUT, founderLook: 'contours' };
   assert.equal(isValidProfileTileLayout(lines), true);
-  assert.deepEqual([undefined, lines, like].map(hasFounderVeil), [true, false, false]);
+  const gradient = { ...lines, founderLook: 'gradient' };
+  assert.equal(isValidProfileTileLayout(gradient), true);
+  assert.deepEqual([undefined, lines, gradient, like].map(hasFounderVeil), [true, false, false, false]);
 });
 
 test('a founder can turn the founder card off, and it shows when left out', () => {

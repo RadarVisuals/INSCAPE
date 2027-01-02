@@ -7,15 +7,15 @@ import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel
   from '../../profile/ProfileCardContent.jsx';
 import PersonaAvatars from '../../profile/linkedProfiles/PersonaAvatars.jsx';
 import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
-import CardContours from '../../profile/CardContours.jsx';
+import CardGradient from '../../profile/CardGradient.jsx';
 import FounderMark from '../../profile/founder/FounderMark.jsx';
 import FounderVeil from '../../profile/founder/FounderVeil.jsx';
-import { DEFAULT_CARD, PICTURE_COLOUR } from '../../profile/identity/domain/profileBrand.js';
 import { inscapeDesignation } from '../../profile/identity/ownBranding.js';
 import { useLinkedPersonas, useOtherPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
-import { profileTileData, DEFAULT_PROFILE_PICTURE, hasFounderVeil, showsFounderCard, showsFounderMark } from './profileTileLayout.js';
+import { profileTileData, DEFAULT_PROFILE_PICTURE, hasFounderVeil, showsFounderMark } from './profileTileLayout.js';
 import { DARK_INK, LIGHT_INK } from './profileTileInk.js';
+import { cardGradient, cardInk } from './cardGround.js';
 import { useProfileFit } from './profileTileFit.js';
 import './compositionProfileCard.css';
 
@@ -83,21 +83,14 @@ function useCardTurn(card) {
   return [turned, turn];
 }
 
-// What moves behind the words: the founder's own background, or the quiet
-// contour lines every maker has, which a founder may choose too. A founder
-// who turned their background off, and a card on a picture, stay plain until
-// the maker chooses the lines.
-function CardGround({ model, identity, layout, founder, plain, ink }) {
-  if (founder && hasFounderVeil(layout)) {
-    return <FounderVeil model={model} identity={identity} look={layout?.founderLook}
-      strength={layout?.founderStrength} tempo={layout?.founderTempo} colours={layout?.founderColours}
-      accent={layout?.founderAccent} second={layout?.founderSecond} />;
-  }
-  const chosen = founder && showsFounderCard(layout)
-    ? { look: 'contours', colour: layout?.founderColours === 'custom' && layout.founderAccent || PICTURE_COLOUR } : layout?.card || model.brand?.card;
-  const card = chosen || (plain ? null : DEFAULT_CARD);
-  if (card?.look !== 'contours') return null;
-  return <CardContours model={model} identity={identity} card={card} dark={ink === DARK_INK} />;
+// What moves behind the words: the founder's own background, or the gradient
+// every maker has, which a founder may choose too (cardGround.js).
+function CardGround({ model, identity, layout, gradient, founder, ink }) {
+  if (gradient) return <CardGradient model={model} identity={identity} card={gradient} light={ink === DARK_INK} />;
+  if (!founder || !hasFounderVeil(layout)) return null;
+  return <FounderVeil model={model} identity={identity} look={layout?.founderLook}
+    strength={layout?.founderStrength} tempo={layout?.founderTempo} colours={layout?.founderColours}
+    accent={layout?.founderAccent} second={layout?.founderSecond} />;
 }
 
 // The profile picture, the profile text or the maker's other places as one
@@ -137,7 +130,9 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const founder = tile === 'profile' && (model.designation || inscapeDesignation(model.address));
-  const ink = founder && hasFounderVeil(layout) ? LIGHT_INK : cellInk;
+  const ground = { card: model.brand?.card, layout, founder, overPicture };
+  const gradient = who ? cardGradient(ground) : null;
+  const ink = who ? cardInk({ ...ground, cellInk }) : cellInk;
   // Over a picture, a soft glow in the opposite of the ink keeps the text readable.
   const halo = ink === DARK_INK ? 'rgb(255 255 255 / .7)' : 'rgb(0 0 0 / .75)';
   const style = { '--tile-ink': ink, '--tile-halo': halo, ...(family && { '--card-heading-font': `'${family}'` }) };
@@ -147,10 +142,9 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     : <ProfileCardContent model={model} identity={identity} Heading="h2"
       links={interactive} portrait={false} flip={Boolean(back)} founder={false} edit={edit} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
-    data-over-picture={overPicture || undefined}
+    data-over-picture={overPicture || undefined} data-gradient={gradient ? '' : undefined}
     style={{ ...style, ...pictureStyle, '--card-others': `${Math.min(others.length, 3) * 30}px` }} {...profileTileData(layout)}>
-    {tile === 'profile' && <CardGround model={model} identity={identity} layout={layout} founder={founder} ink={ink}
-      plain={overPicture || !showsFounderCard(layout)} />}
+    {tile === 'profile' && <CardGround gradient={gradient} model={model} identity={identity} layout={layout} founder={founder} ink={ink} />}
     {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
       : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
         : linked ? <PersonaSwipe personas={linked.personas} onVisit={linked.visit}>{card}</PersonaSwipe> : card}
