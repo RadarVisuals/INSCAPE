@@ -1,17 +1,17 @@
-import { HOLLOW } from './signInFrame.js';
+import { VALLEY } from './signInFrame.js';
 
 // The iris in the sign-in drawing looks at the mouse, slowly. On a touch screen
 // it stands still and only glances aside now and then. Reduced motion keeps it
 // where it is drawn. All sizes are in the drawing's own pixels.
-const IRIS = { x: 26, y: -19.5 };
+const IRIS = { x: 34, y: -25.4 };
 // How far it moves at most, so that it stays within the white.
-const REACH = { x: 9, y: 6 };
-const NEAR = 240;
+const REACH = { x: 11, y: 7 };
+const NEAR = 300;
 const SLOWNESS_MS = 260;
 const GLANCE_MS = 1100;
 
 // Where the iris goes, measured from where it is drawn, to look at a point
-// measured from the middle of the hollow.
+// measured from the middle of the valley.
 export function lookAt(x, y) {
   const across = x - IRIS.x;
   const down = y - IRIS.y;
@@ -61,7 +61,7 @@ function start() {
   window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
     const box = document.querySelector('.profile-sign-in__frame')?.getBoundingClientRect() || modalFrame();
-    if (box) look(lookAt(event.clientX - box.left - box.width / 2, event.clientY - box.top - HOLLOW));
+    if (box) look(lookAt(event.clientX - box.left - box.width / 2, event.clientY - box.top - VALLEY));
   }, { signal, passive: true });
   document.documentElement.addEventListener('pointerleave', () => look(REST), { signal });
   still.addEventListener('change', () => look(REST), { signal });

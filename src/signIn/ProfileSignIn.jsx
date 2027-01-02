@@ -3,12 +3,12 @@ import '../app/menus/inscapeWordmark.css';
 import './startveil.css';
 import { followWithEye } from './signInEye.js';
 import {
-  NO_PROFILE_YET, SIGN_IN_DRAWING, UNIVERSAL_PROFILE_URL, signInFrame, signInLink, signInWord,
+  NO_PROFILE_YET, SIGN_IN_DRAWING, UNIVERSAL_PROFILE_URL, signInFrame, signInLink, signInPill, signInWord,
 } from './signInFrame.js';
 import { useTogether } from './together.js';
 
 const STYLE = signInFrame('.profile-sign-in', '.profile-sign-in__frame')
-  + signInWord('.profile-sign-in__name') + signInLink('.profile-sign-in a');
+  + signInWord('.profile-sign-in__name') + signInPill('.profile-sign-in button') + signInLink('.profile-sign-in a');
 
 // The landing, and the step before the modal on a visited page: the drawing
 // alone, until the sign-in modal lies over it with its buttons. Inside the startveil it sits in another landmark, so it cannot be <main>.
