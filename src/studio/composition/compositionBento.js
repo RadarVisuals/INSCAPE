@@ -246,6 +246,14 @@ export function setCompositionCellSingleLine(value, id, singleLine) {
   return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, singleLine } : cell) };
 }
 
+// Whether a cell may share a line with another one on a phone.
+export function setCompositionCellPhoneHalf(value, id, half) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  if (typeof half !== 'boolean') throw new Error('Choose whether the cell is half as wide on a phone.');
+  const columns = half ? 1 : 2;
+  return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, mobile: { ...cell.mobile, columns } } : cell) };
+}
+
 // An image its maker dragged to a place in its frame follows a new alignment again.
 function withRestingImage(value, id) {
   return { ...value, imageModules: value.imageModules.map(image => {

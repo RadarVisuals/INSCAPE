@@ -184,6 +184,21 @@ test('linked slides keep layers, frames and private assignments scoped across hi
   scope.release();
 });
 
+test('half width on a phone is kept, published and undone', () => {
+  const { scope, storage } = fixture();
+  const id = rectangle(scope); scope.turnShapeIntoCell(id);
+  const before = structuredClone(scope.getComposition());
+  const change = half => scope.editBento('cellPhoneHalf', [id, half], scope.getGeneration());
+  change(true);
+  const accepted = structuredClone(scope.getComposition());
+  assert.equal(accepted.cells[0].mobile.columns, 1);
+  assert.deepEqual(accepted.canvas, before.canvas);
+  assert.equal(projectComposition(accepted).cells[0].mobile.columns, 1);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), accepted);
+  assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
+  assert.throws(() => change('yes'));
+});
+
 test('single-line cell choice persists, publishes and undoes without changing authored geometry', () => {
   const { root, scope, storage, fail, canvas } = fixture();
   const id = rectangle(scope); scope.turnShapeIntoCell(id);

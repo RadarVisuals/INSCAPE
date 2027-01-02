@@ -6,7 +6,7 @@ import { useEditorCells, editorCellStructureActions } from './EditorCellsContext
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { layerIds } from '../saving/domain/artworkLayers.js';
-import { compositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
+import { compositionModuleWindow, compositionModuleSizeReason, phoneNeighbour } from './compositionEditorDocument.js';
 import { compositionCellSizeControl } from './compositionCellSizing.js';
 import EditorCellPositionControls from './EditorCellPositionControls.jsx';
 import CellNumber from './CellNumber.jsx';
@@ -78,6 +78,13 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   })}{!cell.members.length && <p className="space-inspector-muted">No content yet.</p>}</div>;
   const effectsSection = section('FX', <>{effects}<label className="space-inspector-check"><input type="checkbox" checked={cell.grainOverContent !== false} disabled={blocked}
         onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label></>, 'Effects');
+  const half = cell.mobile.columns === 1, neighbour = half && phoneNeighbour(composition, cell.id);
+  const phoneWidth = <>
+    <label className="space-inspector-check"><input type="checkbox" checked={half} disabled={blocked}
+      onChange={event => run('cellPhoneHalf', [cell.id, event.target.checked])} />Half width on phone</label>
+    {half && <p className="space-inspector-muted">{neighbour ? `On a phone it stands beside “${cellName(neighbour)}”.`
+      : 'It keeps the full width until the cell before or after it on a phone is half width too.'}</p>}
+  </>;
   const gridSection = section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
         {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
           : !context.onProfile && <button type="button" className="workflow-tactile-control space-inspector-full"
@@ -166,6 +173,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         disabled={blocked || !compositionCellSizeControl(composition, cell.id, 'x') || !compositionCellSizeControl(composition, cell.id, 'y')} onClick={() => setRatio(ratio ? null : frame.width / frame.height)}><Link2 /></button>{size('y', 'H')}</div></div>
     <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
     <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
+      {context.cells.length > 1 && phoneWidth}
       {outlook}
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""

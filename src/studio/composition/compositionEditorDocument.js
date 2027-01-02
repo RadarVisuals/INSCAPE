@@ -390,9 +390,30 @@ function profileFirst(value, cells) {
 // and never taller than the screen shows.
 const scapeTileHeight = (cell, width) => width * Math.min(1.5, Math.max(0.5, cell.height / cell.width));
 
-// On a phone every profile card is the same square, whatever its shape on the
-// wide page: room for the words, with the first work still in sight.
-const profileTileHeight = width => Math.max(240, Math.min(440, width));
+// On a phone the profile card keeps the shape of its cell: a low card stays
+// low, with room for the name and a line, and a tall one is at most a square.
+const profileTileHeight = (cell, width) => Math.max(200, Math.min(440, width, width * cell.height / cell.width));
+
+// On a phone two half-width cells that follow each other share a line. One
+// without such a neighbour takes the full width, so it leaves no hole.
+function phoneLines(cells) {
+  const lines = [];
+  for (const cell of cells) {
+    const last = lines.at(-1), half = cell.mobile.columns === 1;
+    if (half && last?.length === 1 && last[0].mobile.columns === 1) last.push(cell);
+    else lines.push([cell]);
+  }
+  return lines;
+}
+
+const PHONE_LAYOUT_WIDTH = 390;
+
+// The cell that shares a line with this one on a phone, if any.
+export function phoneNeighbour(value, id) {
+  const { cells } = compositionResponsiveLayout(value, PHONE_LAYOUT_WIDTH);
+  const own = cells.find(cell => cell.id === id);
+  return own && cells.find(cell => cell.id !== id && cell.frame.top === own.frame.top)?.id;
+}
 
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);
@@ -416,12 +437,33 @@ export function compositionResponsiveLayout(value, viewportWidth) {
         : Math.max(80, original.height * cellWidth / original.width);
     }) : null;
   const stacked = Boolean(progressive && visible.some(cell => compositionModuleWindow(value, cell.id).width * scale < COMPOSITION_READING_WIDTH));
-  let bottom = 0, rowTop = 0, column = 0, rowHeight = 0;
+  let bottom = 0;
   const reflowed = mobile || stacked;
   // Deliberate empty space shapes a wide page; stacked on a phone it is only a gap.
   if (reflowed) {
     const reading = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell));
     visible = mobile ? profileFirst(value, reading) : reading;
+  }
+  const phoneHeight = (cell, cellWidth) => {
+    const original = compositionModuleWindow(value, cell.id), [page] = responsiveCellPages(value, cell);
+    if (cell.singleLine) return original.height;
+    if (cell.mobile.autoHeight === false) return cell.mobile.height;
+    if (page) return responsivePageHeight(page, cellWidth);
+    if (cellScape(value, cell)) return scapeTileHeight(original, cellWidth);
+    if (cell.tile === 'profile') return profileTileHeight(original, cellWidth);
+    return cell.mobile.height;
+  };
+  if (mobile) {
+    let top = 0;
+    for (const line of phoneLines(visible)) {
+      const cellWidth = (width - gap * (line.length - 1)) / line.length;
+      const lineHeight = Math.max(...line.map(cell => phoneHeight(cell, cellWidth)));
+      line.forEach((cell, index) => {
+        windows[cell.id] = { left: index * (cellWidth + gap), top, width: cellWidth, height: lineHeight };
+      });
+      bottom = top + lineHeight;
+      top = bottom + gap;
+    }
   }
   const cells = visible.map(cell => {
     const original = compositionModuleWindow(value, cell.id);
@@ -430,20 +472,6 @@ export function compositionResponsiveLayout(value, viewportWidth) {
     if (progressive) {
       window = progressive[cell.id]; windows[cell.id] = window;
       bottom = Math.max(bottom, window.top + window.height);
-    } else if (mobile) {
-      const columns = cell.mobile.columns;
-      if (column + columns > 2) { rowTop += rowHeight + gap; column = 0; rowHeight = 0; }
-      const cellWidth = columns === 2 ? width : (width - gap) / 2;
-      const baseHeight = cell.singleLine ? original.height
-        : pages.length && cell.mobile.autoHeight !== false ? responsivePageHeight(pages[0], cellWidth)
-        : cellScape(value, cell) && cell.mobile.autoHeight !== false ? scapeTileHeight(original, cellWidth)
-        : cell.tile === 'profile' && cell.mobile.autoHeight !== false ? profileTileHeight(cellWidth)
-        : mobile || cell.mobile.autoHeight === false ? cell.mobile.height : Math.max(80, original.height * scale);
-      window = { left: column * (width + gap) / 2, top: rowTop, width: cellWidth,
-        height: baseHeight };
-      column += columns; rowHeight = Math.max(rowHeight, window.height); bottom = Math.max(bottom, window.top + window.height);
-      if (column === 2) { rowTop += rowHeight + gap; column = 0; rowHeight = 0; }
-      windows[cell.id] = window;
     }
     if (mobile || scale !== 1) {
       const frames = Object.fromEntries(cell.members.map(id => [id, compositionModuleWindow(value, id)]));

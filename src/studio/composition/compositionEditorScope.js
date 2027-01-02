@@ -11,6 +11,7 @@ import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '.
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
+  setCompositionCellPhoneHalf,
   setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetails.js';
 import { readPublishedScapes, recoverPublishedScape } from '../../publication/storage/ownerDraftReconciliation.js';
@@ -335,6 +336,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         },
         alignTexts: (value, cellIds, placement, only) => alignCompositionTexts(value, cellIds, placement, options.measureText, only),
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
+        cellPhoneHalf: setCompositionCellPhoneHalf,
         cellTile: (value, id, tile) => {
           const next = setCompositionCellTile(value, id, tile);
           const look = tile === 'profile' && cardLookFor(value, profile, documentId);
@@ -361,6 +363,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         addStrip: 'Add Grid column or row', moveCells: 'Move Grid cells',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents', alignTexts: 'Align text',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
+        cellPhoneHalf: 'Change width on phone',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
         cellScape: 'Place scape', cellScapeView: 'Frame tile', cellScapeColor: 'Change tile color', cellScapeWork: 'Change what the tile shows' };
       if (!operations[action]) throw new Error('Choose an available grid action.');

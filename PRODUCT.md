@@ -60,7 +60,7 @@ of the other card, while the works slide away as tiles and the other
 profile's works slide in. The page empties from its edges and then fills from its
 middle, so no work slides under another.
 The Profile page is one composed screen, and grows through folders: a tile
-that shows one work in front of the edges of a stack, the name of the folder and how many works it holds. Such a tile is a door: through it the
+that shows one work, the name of the folder and how many works it holds. Such a tile is a door: through it the
 card goes along and turns into the index. On the Profile page it says who the maker is; in a folder it is a clean
 menu: an arrow back to the Profile page, and every folder as an icon with its cover, like the apps on a phone, with the one you are in marked. No text stands on it; a folder's name shows on hover.
 Icons keep their size whatever the card's. The index looks like the card on the Profile page until you give it a background of its own, which then holds in every folder. It is the same in the editor,
@@ -72,7 +72,7 @@ draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
 what they say, or beside it on a wide tile. Both stand on the card's bottom
 line. It picks its own text sizes, in fixed steps by the size of its tile, and lets go of the least important line where the words do not fit. On a
-phone it is always a square. Every card may have one quiet movement: slow
+phone it keeps the shape of its tile, from a low card to at most a square. Every card may have one quiet movement: slow
 contour lines in one colour, from the profile picture or chosen by the maker.
 A founder's card can have a moving background of its own instead, and carries
 a small founder mark at its bottom left, each with its own switch. In Studio the maker types on the card itself: a click on a text changes it, a click on a
